@@ -25,7 +25,9 @@ final class FrontErrorPageTest extends WebTestCase
         self::assertSame(1, $crawler->filter('[data-testid="backoffice-layout"]')->count());
         self::assertSame(1, $crawler->filter('[data-testid="backoffice-navbar"]')->count());
         self::assertStringContainsString('Gachamélia', $crawler->filter('[data-testid="backoffice-brand"]')->text());
-        self::assertSame(1, $crawler->filter('[data-testid="backoffice-public-home-action"]')->count());
+        // Le titre ramène à l'accueil du backoffice ; seul le bouton dédié mène à la vitrine.
+        self::assertStringEndsWith('/app', (string) $crawler->filter('[data-testid="backoffice-brand"]')->attr('href'));
+        self::assertStringEndsWith('/', (string) $crawler->filter('[data-testid="backoffice-public-home-action"]')->attr('href'));
         self::assertSame(1, $crawler->filter('[data-testid="backoffice-error-page"]')->count());
         self::assertStringContainsString('404', $crawler->filter('[data-testid="backoffice-error-code"]')->text());
         self::assertStringContainsString('Invocation introuvable', $crawler->filter('[data-testid="backoffice-error-title"]')->text());
