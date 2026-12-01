@@ -1,0 +1,13 @@
+{#
+    Applique le thème mémorisé avant le premier rendu, pour éviter un flash du thème clair.
+    Paramètre : attribute, l'attribut de <html> qui porte le thème (data-site-theme ou data-backoffice-theme).
+    La préférence est partagée entre la vitrine et le backoffice (clé gachamelia.theme, voir assets/theme.js).
+#}
+<script>
+    (() => {
+        try {
+            const theme = localStorage.getItem('gachamelia.theme');
+            if (['light', 'dark', 'system'].includes(theme)) document.documentElement.setAttribute({{ attribute|json_encode|raw }}, theme);
+        } catch { /* Le thème système reste disponible sans stockage local. */ }
+    })();
+</script>

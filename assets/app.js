@@ -5,6 +5,7 @@
  */
 import './styles/base.css';
 import './styles/app.css';
+import './theme.js';
 
 /*
  * Menu mobile : tiroir latéral ouvert par le bouton burger.

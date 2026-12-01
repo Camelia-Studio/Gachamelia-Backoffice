@@ -190,7 +190,9 @@ ces espacements et les rôles de couleur ; elle modifie leurs valeurs uniquement
 - Catégories identifiées par un SVG accompagné d’un libellé.
 - Couleurs sémantiques partagées par les composants des deux thèmes.
 
-Périmètre : backoffice uniquement. `PRODUCT.md` reste la vérité produit. La
+Périmètre : backoffice. La vitrine a sa propre variante sombre, définie dans
+`assets/styles/app.css` (`html[data-site-theme]`) ; ses aplats profonds, rose et
+vert y gardent leurs teintes sombres dans les deux thèmes. `PRODUCT.md` reste la vérité produit. La
 source finale et les captures desktop de la vue d’ensemble claire et des stats
 de rôle sombres ont été inspectées pour cette synchronisation. Les captures
 locales authentifiées de Kiss-Shot servent de référence de caractère visuel ;

@@ -45,7 +45,8 @@ avec des icônes de catégories accompagnées de libellés, des filtres combinab
 un rang présélectionné pour les saisies et une actualisation partielle qui conserve
 le contexte. Les ajouts multiples doivent être atomiques : une erreur bloque tout
 le lot et conserve la saisie. Les CSV doivent pouvoir être exportés, modifiés puis
-réimportés. Le choix Clair / Sombre / Système mémorisé concerne le backoffice.
+réimportés. Le choix Clair / Sombre / Système mémorisé vaut pour le backoffice
+et la vitrine (ticket #14) : une seule préférence, partagée entre les deux.
 
 Compléments confirmés par le propriétaire : le rôle de personnage est aussi
 présélectionné et mémorisé pour les stats de rôle. Le backoffice Kiss-Shot du

@@ -54,6 +54,21 @@ final class HomeControllerTest extends WebTestCase
         );
     }
 
+    public function testLandingOffersThemeSwitchSharedWithBackoffice(): void
+    {
+        $client = self::createClient();
+
+        $crawler = $client->request('GET', '/');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorExists('html[data-site-theme="system"]');
+        self::assertSelectorExists('.lp-nav [data-theme-toggle]');
+        self::assertSelectorExists('.lp-nav [data-theme-system][aria-pressed="true"]');
+        // Le thème mémorisé est appliqué avant le rendu, avec la même clé que le backoffice.
+        self::assertStringContainsString("localStorage.getItem('gachamelia.theme')", $crawler->filter('head script')->first()->text());
+        self::assertStringContainsString('"data-site-theme"', $crawler->filter('head script')->first()->text());
+    }
+
     public function testHeroKeepsSingleDiscoverActionNearIntroCopy(): void
     {
         $client = self::createClient();
