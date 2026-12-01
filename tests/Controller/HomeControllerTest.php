@@ -200,7 +200,8 @@ final class HomeControllerTest extends WebTestCase
             );
             $importMap = json_decode($crawler->filter('script[type="importmap"]')->text(), true, flags: JSON_THROW_ON_ERROR);
             self::assertStringStartsWith('/gachamelia/assets/app-', $importMap['imports']['app']);
-            self::assertSame(2, $crawler->filter('link[rel="stylesheet"][href^="/gachamelia/assets/"]')->count());
+            // base.css, app.css et guide.css, servies sous le sous-chemin.
+            self::assertSame(3, $crawler->filter('link[rel="stylesheet"][href^="/gachamelia/assets/"]')->count());
             foreach ($crawler->filter('link[rel="stylesheet"][href^="/"]') as $stylesheet) {
                 self::assertInstanceOf(\DOMElement::class, $stylesheet);
                 self::assertStringStartsWith('/gachamelia/assets/styles/', $stylesheet->getAttribute('href'));

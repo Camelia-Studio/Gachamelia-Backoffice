@@ -65,6 +65,7 @@
                     <a href="#bot" data-mobile-menu-link>Le projet</a>
                     <a href="#fiche" data-mobile-menu-link>La fiche</a>
                     <a href="#espaces" data-mobile-menu-link>L’équipe</a>
+                    <a href="{{ path('app_guide') }}" data-testid="landing-guide-link">Guide</a>
                     <a href="{{ repositoryUrl }}" target="_blank" rel="noopener noreferrer">Gitea</a>
                     <a href="{{ discordUrl }}" target="_blank" rel="noopener noreferrer">Discord</a>
                 </div>
@@ -114,6 +115,7 @@
                         <a href="#bot" class="lp-drawer-link" data-mobile-menu-link>Le rituel</a>
                         <a href="#fiche" class="lp-drawer-link" data-mobile-menu-link>La fiche</a>
                         <a href="#espaces" class="lp-drawer-link" data-mobile-menu-link>La collection</a>
+                        <a href="{{ path('app_guide') }}" class="lp-drawer-link">Guide</a>
                         <a href="{{ path('app_dashboard') }}" class="lp-drawer-link lp-drawer-link--ink" data-testid="landing-backoffice-link">Backoffice</a>
                         <a href="{{ installUrl }}" class="lp-drawer-link lp-drawer-link--rose" target="_blank" rel="noopener noreferrer">Ajouter</a>
                         <a href="{{ repositoryUrl }}" class="lp-drawer-link" target="_blank" rel="noopener noreferrer">Gitea</a>
@@ -300,6 +302,7 @@
                         <li>Élément</li>
                         <li>Progression</li>
                     </ul>
+                    <a href="{{ path('app_guide_members') }}" class="lp-panel-link">Le guide des membres →</a>
                 </article>
 
                 <article class="lp-panel lp-panel--ink">
@@ -314,6 +317,7 @@
                         <li>Rôles</li>
                         <li>Quêtes</li>
                     </ul>
+                    <a href="{{ path('app_guide_admin') }}" class="lp-panel-link">Le guide de l’administrateur →</a>
                 </article>
             </div>
         </section>

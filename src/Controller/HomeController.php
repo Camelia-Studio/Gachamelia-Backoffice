@@ -52,6 +52,7 @@ final class HomeController extends AbstractController
         // On va render le seo/sitemap.xml.twig
         return $this->render('seo/sitemap.xml.twig', [
             'homeUrl' => $homeUrl,
+            'guideRoutes' => GuideController::ROUTES,
         ], new Response(headers: ['Content-Type' => 'application/xml; charset=UTF-8']));
     }
 
