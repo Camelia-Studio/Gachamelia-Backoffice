@@ -901,6 +901,25 @@ body.has-open-menu {
     background: rgb(255 255 255 / 0.12);
 }
 
+.lp-panel-link {
+    display: inline-block;
+    margin-top: 2rem;
+    font-weight: 900;
+    color: var(--rose);
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 4px;
+    transition: text-decoration-color 0.15s;
+}
+
+.lp-panel-link:hover {
+    text-decoration-color: currentColor;
+}
+
+.lp-panel--ink .lp-panel-link {
+    color: var(--pink);
+}
+
 /* Conclusion */
 
 .lp-closing {

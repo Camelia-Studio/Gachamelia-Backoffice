@@ -1,0 +1,100 @@
+{% extends 'guide/layout.html.twig' %}
+
+{% set pageTitle = 'Guide des membres' %}
+{% set pageDescription = 'Découvrir Gachamélia en tant que membre : invocation à l\'arrivée, fiche personnage avec /ficheperso, gains d\'XP, quarts de lune, rangs et constellations.' %}
+
+{% block guide_eyebrow %}Guide · Membres{% endblock %}
+
+{% block guide_lead %}
+    En rejoignant le serveur, vous avez reçu un personnage. Voici comment le retrouver,
+    le faire progresser et suivre sa montée en rareté.
+{% endblock %}
+
+{% block guide_toc %}
+    <li><a href="#invocation">Votre invocation</a></li>
+    <li><a href="#fiche">Afficher sa fiche</a></li>
+    <li><a href="#xp">Gagner de l'XP</a></li>
+    <li><a href="#rarete">Monter en rareté</a></li>
+    <li><a href="#backoffice">Sa fiche dans le backoffice</a></li>
+{% endblock %}
+
+{% block guide_content %}
+    <section id="invocation" class="gd-section">
+        <h2 class="gd-title"><span class="gd-number">1</span> Votre invocation</h2>
+        <p>
+            À votre arrivée, le bot vous a présenté dans le salon d'accueil. Le tirage vous a donné :
+        </p>
+        <ul class="gd-list">
+            <li>une <strong>rareté</strong>, de 1★ à 5★, avec le rôle Discord qui l'accompagne ;</li>
+            <li>un <strong>rôle de personnage</strong>, comme Gardien d'Obsidienne ou Comète de l'Aube ;</li>
+            <li>un <strong>élément</strong>, comme Sève, Brume ou Ambre ;</li>
+            <li>des <strong>statistiques de combat</strong> : Éther, Astral, Impact, Aura, Égide et Oracle.</li>
+        </ul>
+        <p class="gd-note">
+            Les membres de l'équipe du serveur reçoivent un rang staff plutôt qu'un tirage.
+        </p>
+    </section>
+
+    <section id="fiche" class="gd-section">
+        <h2 class="gd-title"><span class="gd-number">2</span> Afficher sa fiche : <code>/ficheperso</code></h2>
+        <p>
+            Tapez <code>/ficheperso</code> dans un salon pour y publier votre fiche, visible par tous.
+            Avec l'option <code>utilisateur</code>, vous affichez celle d'un autre membre.
+        </p>
+        <p>La fiche rassemble :</p>
+        <ul class="gd-list">
+            <li>le nom et l'avatar Discord, aux couleurs du rang ;</li>
+            <li>la rareté, le rôle, les éléments et l'emblème du rôle ;</li>
+            <li>l'XP accumulée et le nombre de constellations ;</li>
+            <li>les statistiques de combat, sous la forme <em>total (base + équipement)</em>.</li>
+        </ul>
+        <p class="gd-note">
+            Les équipements ne sont pas encore disponibles : leur bonus reste à 0 pour l'instant.
+            La commande <code>/ping</code> vérifie simplement que le bot répond.
+        </p>
+    </section>
+
+    <section id="xp" class="gd-section">
+        <h2 class="gd-title"><span class="gd-number">3</span> Gagner de l'XP</h2>
+        <p>Votre personnage gagne de l'XP quand vous participez à la vie du serveur :</p>
+        <ul class="gd-list">
+            <li><strong>En écrivant</strong> : chaque message dans un salon texte qui rapporte de l'XP ;</li>
+            <li><strong>En vocal</strong> : chaque période passée dans un salon vocal qui rapporte de l'XP.</li>
+        </ul>
+        <p>
+            Ce sont les administrateurs qui choisissent ces salons et le nombre d'XP gagné.
+            Sur un serveur réglé par défaut, un message rapporte 7 XP et chaque période vocale de 5 minutes en rapporte 15.
+        </p>
+    </section>
+
+    <section id="rarete" class="gd-section">
+        <h2 class="gd-title"><span class="gd-number">4</span> Monter en rareté</h2>
+        <p>
+            En cumulant de l'XP, votre personnage franchit des paliers : il passe de 1★ à 2★, puis jusqu'à 5★.
+            Le bot remplace alors votre rôle Discord de rang par celui de la nouvelle rareté.
+        </p>
+        <ul class="gd-list">
+            <li><strong>Quarts de lune</strong> : des étapes intermédiaires qui marquent votre avancée vers l'étoile suivante ;</li>
+            <li><strong>Constellations</strong> : une fois 5★ atteint, chaque nouvelle tranche d'XP vous en donne une, sans limite.</li>
+        </ul>
+        <p class="gd-note">Les rangs staff ne gagnent pas d'XP et ne changent pas de rareté.</p>
+    </section>
+
+    <section id="backoffice" class="gd-section">
+        <h2 class="gd-title"><span class="gd-number">5</span> Sa fiche dans le backoffice</h2>
+        <p>
+            Le bouton <a href="{{ path('app_dashboard') }}">Backoffice</a> vous connecte avec votre compte Discord.
+            Choisissez le serveur, puis <strong>Fiche personnage</strong> : vous y retrouvez votre rareté, votre rôle,
+            vos éléments et statistiques, l'XP gagnée dans votre rang, l'XP au total et vos constellations.
+        </p>
+        <p>
+            Vous n'avez rien à configurer : la connexion ne vous donne accès qu'à votre propre fiche,
+            sauf si vous administrez le serveur.
+        </p>
+    </section>
+{% endblock %}
+
+{% block guide_more %}
+    <li><a href="{{ path('app_guide_admin') }}">Le guide de l'administrateur : configurer le bot</a></li>
+    <li><a href="{{ botWikiUrl }}/Glossaire" target="_blank" rel="noopener noreferrer">Le glossaire : rôles, éléments et statistiques</a></li>
+{% endblock %}

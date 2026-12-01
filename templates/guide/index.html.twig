@@ -1,0 +1,42 @@
+{% extends 'guide/layout.html.twig' %}
+
+{% set pageTitle = 'Guide de Gachamélia' %}
+{% set pageDescription = 'Mode d\'emploi de Gachamélia : configurer le bot gacha sur son serveur Discord, ou découvrir sa fiche personnage et sa progression.' %}
+
+{% block guide_lead %}
+    Chaque arrivée sur le serveur devient une invocation : une rareté, un rôle, un élément,
+    puis une fiche qui progresse avec l'activité. Choisissez le guide qui vous correspond.
+{% endblock %}
+
+{% block guide_main %}
+    <div class="gd-choices">
+        <a href="{{ path('app_guide_admin') }}" class="gd-choice gd-choice--ink" data-testid="guide-admin-link">
+            <p class="lp-eyebrow">Administrateurs de serveur</p>
+            <h2 class="gd-choice-title">Guide de l'administrateur</h2>
+            <p class="gd-choice-text">
+                Ajouter le bot, choisir les salons d'accueil et le rôle staff, composer le catalogue
+                (rangs, rôles, éléments, statistiques, messages) et régler la progression XP depuis le backoffice.
+            </p>
+            <span class="gd-choice-cta">Lire le guide →</span>
+        </a>
+
+        <a href="{{ path('app_guide_members') }}" class="gd-choice" data-testid="guide-members-link">
+            <p class="lp-eyebrow">Membres</p>
+            <h2 class="gd-choice-title">Guide des membres</h2>
+            <p class="gd-choice-text">
+                Comprendre son invocation, afficher sa fiche avec <code>/ficheperso</code>,
+                gagner de l'XP en discutant ou en vocal et monter en rareté.
+            </p>
+            <span class="gd-choice-cta">Lire le guide →</span>
+        </a>
+    </div>
+
+    <section class="gd-wikis" aria-labelledby="gd-wikis-title">
+        <h2 id="gd-wikis-title" class="gd-more-title">Documentation technique</h2>
+        <p>
+            Les wikis détaillent l'installation, la configuration et l'hébergement :
+            <a href="{{ botWikiUrl }}" target="_blank" rel="noopener noreferrer">wiki du bot</a>
+            et <a href="{{ siteWikiUrl }}" target="_blank" rel="noopener noreferrer">wiki du site et du backoffice</a>.
+        </p>
+    </section>
+{% endblock %}

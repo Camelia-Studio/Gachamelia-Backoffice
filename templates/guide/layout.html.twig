@@ -1,0 +1,78 @@
+{% extends 'base.html.twig' %}
+
+{#
+    Gabarit des pages du guide : barre de navigation, bandeau titre, sommaire et contenu.
+    Les pages définissent pageTitle, pageDescription et les blocs guide_*.
+#}
+
+{% set botWikiUrl = 'https://git.crystalyx.net/camelia-studio/Gachamelia/wiki' %}
+{% set siteWikiUrl = 'https://git.crystalyx.net/camelia-studio/Gachamelia-Backoffice/wiki' %}
+{% set discordUrl = 'https://discord.gg/nBuZ9vJ' %}
+
+{% block title %}{{ pageTitle }} — Gachamélia{% endblock %}
+{% block meta_description %}{{ pageDescription }}{% endblock %}
+
+{% block seo %}
+    <link rel="canonical" href="{{ url(app.current_route) }}">
+    <meta property="og:locale" content="fr_FR">
+    <meta property="og:type" content="article">
+    <meta property="og:site_name" content="Gachamélia">
+    <meta property="og:title" content="{{ pageTitle }}">
+    <meta property="og:description" content="{{ pageDescription }}">
+    <meta property="og:url" content="{{ url(app.current_route) }}">
+{% endblock %}
+
+{% block body %}
+    {% set current_route = app.current_route %}
+
+    <header class="gd-bar">
+        <a href="{{ path('app_home') }}" class="gd-brand">
+            <img src="{{ asset('images/gachamelia-bot-avatar.png') }}" alt="" width="32" height="32">
+            <span>Gachamélia</span>
+        </a>
+
+        <nav class="gd-bar-links" aria-label="Pages du guide">
+            <a href="{{ path('app_guide') }}"{% if current_route == 'app_guide' %} aria-current="page"{% endif %}>Guide</a>
+            <a href="{{ path('app_guide_admin') }}"{% if current_route == 'app_guide_admin' %} aria-current="page"{% endif %}>Administrateurs</a>
+            <a href="{{ path('app_guide_members') }}"{% if current_route == 'app_guide_members' %} aria-current="page"{% endif %}>Membres</a>
+        </nav>
+
+        <div class="gd-bar-end">
+            {% include 'partials/theme_controls.html.twig' with {prefix: 'lp', label: 'Thème du site'} only %}
+            <a href="{{ path('app_dashboard') }}" class="lp-btn lp-btn--nav lp-btn--dark gd-bar-action">Backoffice</a>
+        </div>
+    </header>
+
+    <main>
+        <section class="gd-hero">
+            <div class="gd-hero-inner">
+                <p class="lp-eyebrow lp-eyebrow--underlined">{% block guide_eyebrow %}Guide{% endblock %}</p>
+                <h1 class="gd-hero-title">{{ pageTitle }}</h1>
+                <p class="gd-hero-lead">{% block guide_lead %}{% endblock %}</p>
+            </div>
+        </section>
+
+        {% block guide_main %}
+            <div class="gd-layout">
+                <nav class="gd-toc" aria-label="Sommaire">
+                    <p class="lp-eyebrow">Sommaire</p>
+                    <ol>
+                        {% block guide_toc %}{% endblock %}
+                    </ol>
+                </nav>
+
+                <article class="gd-article">
+                    {% block guide_content %}{% endblock %}
+
+                    <aside class="gd-more" aria-labelledby="gd-more-title">
+                        <h2 id="gd-more-title" class="gd-more-title">Pour aller plus loin</h2>
+                        <ul class="gd-more-links">
+                            {% block guide_more %}{% endblock %}
+                            <li><a href="{{ discordUrl }}" target="_blank" rel="noopener noreferrer">Une question ? Le serveur Discord de Camélia Studio</a></li>
+                        </ul>
+                    </aside>
+                </article>
+            </div>
+        {% endblock %}
+    </main>
+{% endblock %}

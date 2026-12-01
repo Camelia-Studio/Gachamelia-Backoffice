@@ -5,6 +5,7 @@
  */
 import './styles/base.css';
 import './styles/app.css';
+import './styles/guide.css';
 import './theme.js';
 
 /*

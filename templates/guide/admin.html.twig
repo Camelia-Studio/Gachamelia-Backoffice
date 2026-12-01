@@ -1,0 +1,159 @@
+{% extends 'guide/layout.html.twig' %}
+
+{% set pageTitle = 'Guide de l\'administrateur' %}
+{% set pageDescription = 'Configurer Gachamélia sur votre serveur Discord : ajout du bot, salons et rôle staff, catalogue de rangs, rôles, éléments et statistiques, messages d\'arrivée et de départ, progression XP.' %}
+
+{% block guide_eyebrow %}Guide · Administrateurs de serveur{% endblock %}
+
+{% block guide_lead %}
+    Tout se règle dans le backoffice : les salons où le bot parle, le catalogue qui alimente les invocations
+    et la progression qui fait monter les personnages en rareté.
+{% endblock %}
+
+{% block guide_toc %}
+    <li><a href="#ajouter">Ajouter le bot</a></li>
+    <li><a href="#connexion">Se connecter au backoffice</a></li>
+    <li><a href="#reglages">Salons et rôle staff</a></li>
+    <li><a href="#catalogue">Composer le catalogue</a></li>
+    <li><a href="#messages">Messages d'arrivée et de départ</a></li>
+    <li><a href="#progression">Régler la progression XP</a></li>
+    <li><a href="#modeles">Modèles et fichiers CSV</a></li>
+{% endblock %}
+
+{% block guide_content %}
+    <section id="ajouter" class="gd-section">
+        <h2 class="gd-title"><span class="gd-number">1</span> Ajouter le bot</h2>
+        <p>
+            Le <a href="{{ botWikiUrl }}" target="_blank" rel="noopener noreferrer">wiki du bot</a> explique comment
+            l'ajouter à votre serveur. Il faut en être propriétaire ou avoir la permission <em>Administrateur</em>.
+        </p>
+        <p>Pour fonctionner, le bot a besoin de ces permissions :</p>
+        <ul class="gd-list">
+            <li><em>Voir les salons</em>, <em>Envoyer des messages</em> et <em>Intégrer des liens</em> dans les salons d'arrivée et de départ : il y publie les invocations et les adieux ;</li>
+            <li><em>Gérer les rôles</em>, avec son propre rôle placé au-dessus des rôles de rang : il donne à chaque membre le rôle Discord de sa rareté ;</li>
+            <li><em>Voir les salons</em> dans les salons texte et vocaux qui rapportent de l'XP.</li>
+        </ul>
+        <p class="gd-note">
+            À son arrivée, le bot enregistre le serveur, puis crée la fiche des membres déjà présents
+            à partir du catalogue : composez-le avant d'inviter votre communauté.
+        </p>
+    </section>
+
+    <section id="connexion" class="gd-section">
+        <h2 class="gd-title"><span class="gd-number">2</span> Se connecter au backoffice</h2>
+        <p>
+            Le bouton <a href="{{ path('app_dashboard') }}">Backoffice</a> vous connecte avec votre compte Discord.
+            La liste <strong>Serveurs Discord</strong> montre les serveurs où le bot est présent et dont vous êtes membre.
+        </p>
+        <ul class="gd-list">
+            <li>Le propriétaire et les membres qui ont la permission <em>Administrateur</em> ouvrent la <strong>configuration</strong> du serveur ;</li>
+            <li>Tous les membres peuvent ouvrir leur <strong>fiche personnage</strong> ;</li>
+            <li>Un serveur que le bot a quitté passe dans <strong>Serveurs inactifs</strong> : son catalogue est conservé en lecture seule jusqu'au retour du bot.</li>
+        </ul>
+    </section>
+
+    <section id="reglages" class="gd-section">
+        <h2 class="gd-title"><span class="gd-number">3</span> Salons et rôle staff</h2>
+        <p>La rubrique <strong>Réglages</strong> indique au bot où parler et qui fait partie de l'équipe :</p>
+        <ul class="gd-list">
+            <li><strong>Salon d'arrivée</strong> : le bot y annonce l'invocation de chaque nouveau membre ;</li>
+            <li><strong>Salon de départ</strong> : il y publie le message d'adieu d'un membre qui quitte le serveur ;</li>
+            <li><strong>Rôle staff</strong> : les membres qui le portent reçoivent le rang marqué <em>Staff</em> plutôt qu'un tirage.</li>
+        </ul>
+        <p>
+            Les listes proposent les salons et rôles de votre serveur. Si Discord ne répond pas,
+            vous pouvez saisir leur identifiant à la main.
+        </p>
+    </section>
+
+    <section id="catalogue" class="gd-section">
+        <h2 class="gd-title"><span class="gd-number">4</span> Composer le catalogue</h2>
+        <p>
+            Le catalogue décrit ce que le tirage peut donner. Chaque serveur a le sien, modifiable rubrique par rubrique,
+            en tableau : plusieurs lignes s'ajoutent d'un coup, et une seule erreur bloque tout le lot sans perdre la saisie.
+        </p>
+
+        <h3 class="gd-subtitle">Rangs</h3>
+        <ul class="gd-list">
+            <li>Un rang correspond à une rareté (1★, 2★…) et à un <strong>rôle Discord</strong> que le bot attribue ;</li>
+            <li>Son <strong>pourcentage</strong> est sa chance au tirage : le total des rangs doit faire 100 % ;</li>
+            <li>Un rang marqué <strong>Staff</strong> est réservé aux membres qui portent le rôle staff.</li>
+        </ul>
+
+        <h3 class="gd-subtitle">Rôles, statistiques et éléments</h3>
+        <ul class="gd-list">
+            <li><strong>Rôles</strong> : les classes de personnage (Protecteur d'Adamant, Lame Stellaire…), avec un emoji et une chance au tirage. Le total doit faire 100 % ;</li>
+            <li><strong>Stats</strong> : les statistiques de combat affichées sur la fiche (Éther, Astral, Impact…) ;</li>
+            <li><strong>Stats de rôle</strong> : la répartition des statistiques propre à chaque rôle. Pour chaque rôle, le total doit faire 100 % ;</li>
+            <li><strong>Éléments</strong> : Sève, Brume, Écho… avec leur emoji. Chaque personnage en reçoit un au hasard.</li>
+        </ul>
+        <p>
+            Les emojis se choisissent parmi les emojis standard, ceux de votre serveur ou ceux du bot.
+            Le bot relit le catalogue toutes les cinq minutes : vos changements s'appliquent sans redémarrage.
+        </p>
+    </section>
+
+    <section id="messages" class="gd-section">
+        <h2 class="gd-title"><span class="gd-number">5</span> Messages d'arrivée et de départ</h2>
+        <p>
+            Les rubriques <strong>Arrivées</strong> et <strong>Départs</strong> rassemblent les messages du bot, rang par rang.
+            À chaque arrivée ou départ, il en choisit un au hasard parmi ceux de la rareté du membre.
+        </p>
+        <ul class="gd-list">
+            <li><code>%username%</code> est remplacé par le nom du membre, en gras ;</li>
+            <li>Le message d'arrivée mentionne le membre et affiche sa rareté, son rôle et son élément, aux couleurs du rôle Discord de son rang ;</li>
+            <li>Chaque rang peut aussi avoir un titre propre pour le message de départ.</li>
+        </ul>
+    </section>
+
+    <section id="progression" class="gd-section">
+        <h2 class="gd-title"><span class="gd-number">6</span> Régler la progression XP</h2>
+        <p>
+            Avec la progression, les membres gagnent de l'XP en participant et montent en rareté.
+            Elle se règle dans la rubrique <strong>Progression XP</strong> et ne démarre qu'une fois les cinq étoiles reliées à un rang.
+        </p>
+
+        <h3 class="gd-subtitle">Salons autorisés</h3>
+        <p>
+            Cochez les salons texte et vocaux qui rapportent de l'XP. Une liste vide bloque les gains correspondants :
+            par défaut, aucun salon ne rapporte rien.
+        </p>
+
+        <h3 class="gd-subtitle">Paliers et gains</h3>
+        <div class="gd-table-wrap">
+            <table class="gd-table">
+                <thead>
+                    <tr><th scope="col">Réglage</th><th scope="col">Rôle</th><th scope="col">Par défaut</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Rangs et seuils</td><td>Le rang de chaque étoile, et l'XP nécessaire pour passer à la suivante</td><td>10 000, 150 000, 450 000, 960 000</td></tr>
+                    <tr><td>Quarts de lune</td><td>Étapes intermédiaires, en pourcentage du seuil suivant</td><td>20, 40, 60, 80 %</td></tr>
+                    <tr><td>XP par constellation</td><td>Après 5★, chaque tranche donne une constellation</td><td>1 111 111</td></tr>
+                    <tr><td>XP par message normal</td><td>Gain pour un message dans un salon autorisé</td><td>7</td></tr>
+                    <tr><td>XP par période vocale</td><td>Gain pour chaque période passée dans un salon vocal autorisé</td><td>15</td></tr>
+                    <tr><td>Durée d'une période vocale</td><td>Durée en minutes d'une période vocale</td><td>5</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="gd-note">
+            Les membres du rang staff ne gagnent pas d'XP. Quand un membre change de palier,
+            le bot remplace son rôle Discord de rang par celui de sa nouvelle rareté.
+        </p>
+    </section>
+
+    <section id="modeles" class="gd-section">
+        <h2 class="gd-title"><span class="gd-number">7</span> Modèles et fichiers CSV</h2>
+        <p>Deux raccourcis évitent de tout saisir à la main :</p>
+        <ul class="gd-list">
+            <li><strong>Importer un modèle de catalogue</strong> : part d'un catalogue complet préparé par l'équipe du bot. L'aperçu montre ce qui sera supprimé et créé, et vous reliez chaque rang à un rôle Discord de votre serveur. L'import remplace le catalogue actuel après confirmation ;</li>
+            <li><strong>Actions CSV</strong> : chaque rubrique s'exporte en CSV, se modifie dans un tableur puis se réimporte. Un exemple est téléchargeable, et un aperçu valide le fichier avant de fusionner ses lignes.</li>
+        </ul>
+    </section>
+{% endblock %}
+
+{% block guide_more %}
+    <li><a href="{{ path('app_guide_members') }}">Le guide des membres : fiche, XP et rareté</a></li>
+    <li><a href="{{ botWikiUrl }}/Installation" target="_blank" rel="noopener noreferrer">Installer et configurer le bot dans son wiki</a></li>
+    <li><a href="{{ botWikiUrl }}/Glossaire" target="_blank" rel="noopener noreferrer">Le glossaire : rôles, éléments et statistiques</a></li>
+    <li><a href="{{ siteWikiUrl }}" target="_blank" rel="noopener noreferrer">Le wiki du site et du backoffice</a></li>
+{% endblock %}
