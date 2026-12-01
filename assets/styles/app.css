@@ -3,6 +3,76 @@
  * Les composants sont préfixés `lp-` (landing page).
  */
 
+/* ---------- Thèmes ----------
+ * Le thème est porté par <html data-site-theme> (light, dark ou system, voir assets/theme.js).
+ * --lp-surface : cartes et pastilles claires ; --lp-deep : aplats sombres (sections, boutons) ;
+ * --lp-rose-fill : aplats rose sous texte blanc, qui gardent le rose profond dans les deux thèmes.
+ */
+
+html[data-site-theme] {
+    color-scheme: light;
+    --lp-surface: #fff;
+    --lp-deep: #241813;
+    --lp-rose-fill: #c41649;
+    --lp-leaf-fill: #2f594e;
+    --lp-blush-light: #f5ded6;
+    --lp-glass: rgb(255 255 255 / 0.88);
+    --lp-glass-border: rgb(255 255 255 / 0.6);
+    --lp-line: rgb(36 24 19 / 0.08);
+}
+
+html[data-site-theme="dark"] {
+    color-scheme: dark;
+    --cream: #161513;
+    --ivory: #1d1c19;
+    --ink: #ece9e5;
+    --muted: #b8b4ae;
+    --rose: #ff86ab;
+    --pink: #ef9bad;
+    --blush: #35272b;
+    --gold: #dfb65e;
+    --lp-surface: #262420;
+    --lp-deep: #0b0b0a;
+    --lp-leaf-fill: #1f3d35;
+    --lp-glass: rgb(32 30 27 / 0.86);
+    --lp-glass-border: rgb(255 255 255 / 0.1);
+    --lp-line: rgb(255 255 255 / 0.08);
+}
+
+@media (prefers-color-scheme: dark) {
+    html[data-site-theme="system"] {
+        color-scheme: dark;
+        --cream: #161513;
+        --ivory: #1d1c19;
+        --ink: #ece9e5;
+        --muted: #b8b4ae;
+        --rose: #ff86ab;
+        --pink: #ef9bad;
+        --blush: #35272b;
+        --gold: #dfb65e;
+        --lp-surface: #262420;
+        --lp-deep: #0b0b0a;
+        --lp-leaf-fill: #1f3d35;
+        --lp-glass: rgb(32 30 27 / 0.86);
+        --lp-glass-border: rgb(255 255 255 / 0.1);
+        --lp-line: rgb(255 255 255 / 0.08);
+    }
+}
+
+html[data-site-theme]::view-transition-old(root),
+html[data-site-theme]::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+html[data-site-theme]::view-transition-old(root) {
+    z-index: 1;
+}
+
+html[data-site-theme]::view-transition-new(root) {
+    z-index: 2;
+}
+
 /* ---------- Boutons ---------- */
 
 .lp-btn {
@@ -29,7 +99,7 @@
 }
 
 .lp-btn--white {
-    background: #fff;
+    background: var(--lp-surface);
     color: var(--rose);
 }
 
@@ -44,22 +114,22 @@
 
 .lp-btn--outline:hover {
     background: #fff;
-    color: var(--rose);
+    color: var(--lp-rose-fill);
 }
 
 .lp-btn--dark {
-    border-color: rgb(36 24 19 / 0.1);
-    background: var(--ink);
+    border-color: var(--lp-glass-border);
+    background: var(--lp-deep);
     color: #fff;
 }
 
 .lp-btn--dark:hover {
-    background: var(--rose);
+    background: var(--lp-rose-fill);
 }
 
 .lp-btn--glass {
-    border-color: rgb(255 255 255 / 0.6);
-    background: rgb(255 255 255 / 0.88);
+    border-color: var(--lp-glass-border);
+    background: var(--lp-glass);
     color: var(--rose);
     backdrop-filter: blur(24px);
 }
@@ -82,8 +152,8 @@
 }
 
 .lp-glass {
-    border: 1px solid rgb(255 255 255 / 0.6);
-    background: rgb(255 255 255 / 0.88);
+    border: 1px solid var(--lp-glass-border);
+    background: var(--lp-glass);
     box-shadow: 0 20px 25px -5px rgb(36 24 19 / 0.1);
     backdrop-filter: blur(24px);
 }
@@ -101,7 +171,7 @@
 }
 
 .lp-brand:hover {
-    background: #fff;
+    background: var(--lp-surface);
 }
 
 .lp-brand img {
@@ -119,7 +189,7 @@
     border-radius: 999px;
     font-size: 0.875rem;
     font-weight: 800;
-    background: rgb(255 255 255 / 0.86);
+    background: var(--lp-glass);
 }
 
 .lp-nav-links a {
@@ -133,10 +203,76 @@
     color: var(--rose);
 }
 
+.lp-nav-end {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
 .lp-nav-actions {
     display: none;
     align-items: center;
     gap: 0.5rem;
+}
+
+/* Bascule de thème : pastille de verre avec le soleil/la lune et le mode Système. */
+
+.lp-theme-controls {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.25rem;
+    border: 1px solid var(--lp-glass-border);
+    border-radius: 999px;
+    background: var(--lp-glass);
+    box-shadow: 0 20px 25px -5px rgb(36 24 19 / 0.1);
+    backdrop-filter: blur(24px);
+}
+
+.lp-theme-toggle,
+.lp-theme-system {
+    display: inline-flex;
+    min-height: 2.25rem;
+    align-items: center;
+    justify-content: center;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    font-size: 0.8125rem;
+    font-weight: 800;
+    transition: background-color 0.15s, color 0.15s;
+}
+
+.lp-theme-toggle {
+    position: relative;
+    width: 2.25rem;
+    padding: 0;
+}
+
+.lp-theme-system {
+    padding: 0 0.75rem;
+}
+
+.lp-theme-toggle:not(:disabled):hover,
+.lp-theme-system:not(:disabled):hover {
+    background: var(--blush);
+    color: var(--rose);
+}
+
+.lp-theme-system[aria-pressed="true"] {
+    background: var(--lp-deep);
+    color: #fff;
+}
+
+.lp-theme-icon {
+    position: absolute;
+    width: 1.15rem;
+    height: 1.15rem;
+}
+
+.lp-theme-toggle:not([data-dark="true"]) .lp-theme-icon--moon,
+.lp-theme-toggle[data-dark="true"] .lp-theme-icon--sun {
+    display: none;
 }
 
 .lp-burger {
@@ -151,7 +287,7 @@
 }
 
 .lp-burger:hover {
-    background: #fff;
+    background: var(--lp-surface);
 }
 
 .lp-burger-lines {
@@ -237,7 +373,7 @@
     padding: 0;
     border: 0;
     border-radius: 50%;
-    background: var(--ink);
+    background: var(--lp-deep);
     color: #fff;
     font-size: 1.5rem;
     line-height: 1;
@@ -245,7 +381,7 @@
 }
 
 .lp-drawer-close:hover {
-    background: var(--rose);
+    background: var(--lp-rose-fill);
 }
 
 .lp-drawer-links {
@@ -258,7 +394,7 @@
 .lp-drawer-link {
     padding: 1rem 1.25rem;
     border-radius: 1.5rem;
-    background: #fff;
+    background: var(--lp-surface);
     font-family: var(--font-display);
     font-size: 1.875rem;
     line-height: 1;
@@ -271,33 +407,33 @@
 }
 
 .lp-drawer-link--ink {
-    background: var(--ink);
+    background: var(--lp-deep);
     color: #fff;
 }
 
 .lp-drawer-link--ink:hover {
-    background: var(--rose);
+    background: var(--lp-rose-fill);
 }
 
 .lp-drawer-link--rose {
-    background: var(--rose);
+    background: var(--lp-rose-fill);
     color: #fff;
 }
 
 .lp-drawer-link--rose:hover {
-    background: var(--ink);
+    background: var(--lp-deep);
 }
 
 .lp-drawer-note {
     margin-top: auto;
     padding: 1.25rem;
     border-radius: 1.75rem;
-    background: var(--ink);
+    background: var(--lp-deep);
     color: #fff;
 }
 
 .lp-drawer-note .lp-eyebrow {
-    color: var(--blush);
+    color: var(--lp-blush-light);
     letter-spacing: 0.18em;
 }
 
@@ -342,7 +478,7 @@ body.has-open-menu {
 }
 
 .lp-eyebrow--light {
-    color: var(--blush);
+    color: var(--lp-blush-light);
 }
 
 .lp-title {
@@ -369,7 +505,7 @@ body.has-open-menu {
 .lp-tag {
     padding: 0.5rem 1rem;
     border-radius: 999px;
-    background: #fff;
+    background: var(--lp-surface);
     font-size: 0.875rem;
     font-weight: 800;
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
@@ -431,7 +567,7 @@ body.has-open-menu {
 
 .lp-hero-title em {
     font-style: italic;
-    color: var(--blush);
+    color: var(--lp-blush-light);
 }
 
 .lp-hero-copy {
@@ -495,7 +631,7 @@ body.has-open-menu {
     min-width: 0;
     padding: 0.75rem;
     border-radius: 1.25rem;
-    background: rgb(255 255 255 / 0.94);
+    background: color-mix(in srgb, var(--lp-surface) 94%, transparent);
     box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
 }
 
@@ -509,7 +645,7 @@ body.has-open-menu {
 }
 
 .lp-stat--rose {
-    background: var(--rose);
+    background: var(--lp-rose-fill);
     color: #fff;
 }
 
@@ -554,13 +690,13 @@ body.has-open-menu {
 }
 
 .lp-section--leaf {
-    background: var(--leaf);
+    background: var(--lp-leaf-fill);
     color: #fff;
 }
 
 .lp-section--ink {
     overflow: hidden;
-    background: var(--ink);
+    background: var(--lp-deep);
     color: #fff;
 }
 
@@ -598,7 +734,7 @@ body.has-open-menu {
     padding: 2rem;
     border-radius: 2rem;
     background: var(--cream);
-    box-shadow: inset 0 0 0 1px rgb(36 24 19 / 0.08);
+    box-shadow: inset 0 0 0 1px var(--lp-line);
 }
 
 .lp-step-number {
@@ -608,7 +744,7 @@ body.has-open-menu {
     align-items: center;
     justify-content: center;
     border-radius: 50%;
-    background: var(--rose);
+    background: var(--lp-rose-fill);
     color: #fff;
     font-family: var(--font-display);
     font-size: 1.5rem;
@@ -651,7 +787,7 @@ body.has-open-menu {
 .lp-card {
     overflow: hidden;
     border-radius: 2.5rem;
-    background: #fff;
+    background: var(--lp-surface);
     color: var(--ink);
     box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25);
 }
@@ -664,7 +800,7 @@ body.has-open-menu {
 .lp-badge {
     padding: 0.5rem 1rem;
     border-radius: 999px;
-    background: var(--rose);
+    background: var(--lp-rose-fill);
     color: #fff;
     font-size: 0.75rem;
     font-weight: 900;
@@ -718,14 +854,14 @@ body.has-open-menu {
 .lp-panel {
     padding: 2rem;
     border-radius: 2.5rem;
-    background: #fff;
+    background: var(--lp-surface);
     box-shadow: 0 20px 25px -5px rgb(36 24 19 / 0.05);
 }
 
 .lp-panel--ink {
-    background: var(--ink);
+    background: var(--lp-deep);
     color: #fff;
-    box-shadow: 0 20px 25px -5px rgb(36 24 19 / 0.1);
+    box-shadow: inset 0 0 0 1px var(--lp-line), 0 20px 25px -5px rgb(36 24 19 / 0.1);
 }
 
 .lp-panel-title {
@@ -874,10 +1010,6 @@ body.has-open-menu {
 /* ---------- Desktop (≥ 64rem) ---------- */
 
 @media (min-width: 64rem) {
-    .lp-nav-links {
-        display: flex;
-    }
-
     .lp-steps {
         grid-template-columns: 1fr auto 1fr auto 1fr;
         align-items: center;
@@ -918,6 +1050,11 @@ body.has-open-menu {
 /* ---------- Grand écran (≥ 80rem) ---------- */
 
 @media (min-width: 80rem) {
+    /* Les ancres rejoignent la barre quand la bascule de thème et les actions laissent la place. */
+    .lp-nav-links {
+        display: flex;
+    }
+
     .lp-nav {
         inset-inline: 4.5rem;
     }

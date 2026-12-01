@@ -1,6 +1,7 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-site-theme="system">
     <head>
+        {% include 'partials/theme_init.html.twig' with {attribute: 'data-site-theme'} only %}
         {% include 'partials/head_common.html.twig' %}
         <title>{% block title %}Gachamélia - Bot gacha communautaire Discord{% endblock %}</title>
         <meta name="description" content="{% block meta_description %}Gachamélia transforme les arrivées Discord en invocations gacha communautaires avec rareté, rôle, élément et fiche personnage.{% endblock %}">

@@ -11,7 +11,7 @@ import './rank_choice.js';
 import './catalog_table.js';
 import './catalog_mutations.js';
 import './catalog_batch.js';
-import './backoffice_theme.js';
+import './theme.js';
 
 // En navigation horizontale, la catégorie ouverte reste visible à l’arrivée.
 document.querySelectorAll('.bo-sidenav').forEach((nav) => {

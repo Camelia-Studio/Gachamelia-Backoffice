@@ -69,28 +69,32 @@
                     <a href="{{ discordUrl }}" target="_blank" rel="noopener noreferrer">Discord</a>
                 </div>
 
-                <div class="lp-nav-actions">
-                    <a href="{{ path('app_dashboard') }}" class="lp-btn lp-btn--nav lp-btn--dark" data-testid="landing-backoffice-link">
-                        Backoffice
-                    </a>
-                    <a href="{{ installUrl }}" class="lp-btn lp-btn--nav lp-btn--glass" target="_blank" rel="noopener noreferrer">
-                        Ajouter à mon serveur
-                    </a>
-                </div>
+                <div class="lp-nav-end">
+                    {% include 'partials/theme_controls.html.twig' with {prefix: 'lp', label: 'Thème du site'} only %}
 
-                <button
-                    type="button"
-                    class="lp-burger lp-glass"
-                    aria-controls="mobile-menu"
-                    aria-expanded="false"
-                    data-mobile-menu-toggle
-                >
-                    <span class="sr-only">Ouvrir le menu</span>
-                    <span class="lp-burger-lines" aria-hidden="true">
-                        <span></span>
-                        <span></span>
-                    </span>
-                </button>
+                    <div class="lp-nav-actions">
+                        <a href="{{ path('app_dashboard') }}" class="lp-btn lp-btn--nav lp-btn--dark" data-testid="landing-backoffice-link">
+                            Backoffice
+                        </a>
+                        <a href="{{ installUrl }}" class="lp-btn lp-btn--nav lp-btn--glass" target="_blank" rel="noopener noreferrer">
+                            Ajouter à mon serveur
+                        </a>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="lp-burger lp-glass"
+                        aria-controls="mobile-menu"
+                        aria-expanded="false"
+                        data-mobile-menu-toggle
+                    >
+                        <span class="sr-only">Ouvrir le menu</span>
+                        <span class="lp-burger-lines" aria-hidden="true">
+                            <span></span>
+                            <span></span>
+                        </span>
+                    </button>
+                </div>
 
                 <div class="lp-backdrop" aria-hidden="true" data-mobile-menu-backdrop></div>
 

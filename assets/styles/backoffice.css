@@ -2398,7 +2398,7 @@ html[data-backoffice-theme] {
 [data-row-field][aria-invalid="true"] { border-color: var(--rose); }
 .bo-btn:disabled { opacity: 0.55; }
 
-/* Thèmes réservés aux documents du backoffice ; la vitrine garde ses jetons. */
+/* Thèmes des documents du backoffice ; ceux de la vitrine sont dans app.css (data-site-theme). */
 html[data-backoffice-theme="dark"] {
     color-scheme: dark;
     --contrast-bg: #0b0b0a;
