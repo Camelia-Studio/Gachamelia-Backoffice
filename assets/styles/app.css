@@ -972,12 +972,6 @@ body.has-open-menu {
         display: flex;
     }
 
-    .lp-burger,
-    .lp-backdrop,
-    .lp-drawer {
-        display: none;
-    }
-
     .lp-hero-body {
         /* Le résumé flottant dispose aussi d'une zone réservée sous l'introduction. */
         padding: 7rem 3rem 8rem;
@@ -1069,11 +1063,6 @@ body.has-open-menu {
 /* ---------- Grand écran (≥ 80rem) ---------- */
 
 @media (min-width: 80rem) {
-    /* Les ancres rejoignent la barre quand la bascule de thème et les actions laissent la place. */
-    .lp-nav-links {
-        display: flex;
-    }
-
     .lp-nav {
         inset-inline: 4.5rem;
     }
@@ -1092,5 +1081,20 @@ body.has-open-menu {
 
     .lp-section {
         padding-inline: 4.5rem;
+    }
+}
+
+/* ---------- Navigation complète (≥ 84rem) ---------- */
+
+/* Les liens rejoignent la barre quand ils tiennent sur une ligne, et remplacent alors le menu burger. */
+@media (min-width: 84rem) {
+    .lp-nav-links {
+        display: flex;
+    }
+
+    .lp-burger,
+    .lp-backdrop,
+    .lp-drawer {
+        display: none;
     }
 }
