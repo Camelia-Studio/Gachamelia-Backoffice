@@ -46,7 +46,6 @@ services:
             $apiBaseUri: '%env(DISCORD_API_BASE_URI)%'
             $clientId: '%env(DISCORD_CLIENT_ID)%'
             $clientSecret: '%env(DISCORD_CLIENT_SECRET)%'
-            $redirectUri: '%env(DISCORD_REDIRECT_URI)%'
 
     App\Discord\DiscordHttpGuildResourcesClient:
         arguments:
@@ -61,4 +60,3 @@ services:
     App\Controller\DiscordAuthController:
         arguments:
             $discordClientId: '%env(DISCORD_CLIENT_ID)%'
-            $discordRedirectUri: '%env(DISCORD_REDIRECT_URI)%'

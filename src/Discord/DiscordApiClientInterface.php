@@ -6,7 +6,7 @@ namespace App\Discord;
 
 interface DiscordApiClientInterface
 {
-    public function exchangeCodeForAccessToken(string $code): string;
+    public function exchangeCodeForAccessToken(string $code, string $redirectUri): string;
 
     /**
      * @return array<string, mixed>

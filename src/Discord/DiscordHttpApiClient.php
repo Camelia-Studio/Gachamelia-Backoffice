@@ -10,11 +10,10 @@ final readonly class DiscordHttpApiClient implements DiscordApiClientInterface
         private string $apiBaseUri,
         private string $clientId,
         private string $clientSecret,
-        private string $redirectUri,
     ) {
     }
 
-    public function exchangeCodeForAccessToken(string $code): string
+    public function exchangeCodeForAccessToken(string $code, string $redirectUri): string
     {
         $payload = $this->requestJson('POST', '/oauth2/token', [
             'Authorization: Basic '.base64_encode($this->clientId.':'.$this->clientSecret),
@@ -22,7 +21,7 @@ final readonly class DiscordHttpApiClient implements DiscordApiClientInterface
         ], http_build_query([
             'grant_type' => 'authorization_code',
             'code' => $code,
-            'redirect_uri' => $this->redirectUri,
+            'redirect_uri' => $redirectUri,
         ], '', '&', PHP_QUERY_RFC3986));
 
         $accessToken = $payload['access_token'] ?? null;

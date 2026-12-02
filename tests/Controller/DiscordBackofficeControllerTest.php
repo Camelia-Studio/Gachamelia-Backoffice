@@ -69,6 +69,23 @@ final class DiscordBackofficeControllerTest extends WebTestCase
         self::assertStringContainsString('state=', $location);
     }
 
+    public function testDiscordLoginDeducesCallbackFromSubdirectoryRequest(): void
+    {
+        $client = self::createClient();
+
+        $client->request('GET', 'https://example.test/gachamelia/connexion/discord', server: [
+            'SCRIPT_FILENAME' => '/var/www/gachamelia/index.php',
+            'SCRIPT_NAME' => '/gachamelia/index.php',
+            'PHP_SELF' => '/gachamelia/index.php',
+        ]);
+
+        self::assertResponseRedirects();
+        $queryString = parse_url($client->getResponse()->headers->get('Location') ?? '', PHP_URL_QUERY);
+        parse_str(\is_string($queryString) ? $queryString : '', $query);
+
+        self::assertSame('https://example.test/gachamelia/connexion/discord/retour', $query['redirect_uri'] ?? null);
+    }
+
     public function testDiscordCallbackRejectsInvalidState(): void
     {
         $client = self::createClient();
@@ -100,6 +117,7 @@ final class DiscordBackofficeControllerTest extends WebTestCase
         $client->request('GET', '/connexion/discord/retour?code=valid-code&state='.$query['state']);
 
         self::assertResponseRedirects('/app');
+        self::assertSame('http://localhost/connexion/discord/retour', $fakeDiscordApiClient->redirectUri);
 
         $user = $this->connection()->fetchAssociative('SELECT discord_id, username, global_name, avatar FROM discord_users WHERE discord_id = ?', ['42']);
         self::assertSame([
@@ -1372,8 +1390,12 @@ final class DiscordBackofficeControllerTest extends WebTestCase
 
 final class FakeDiscordApiClient implements DiscordApiClientInterface
 {
-    public function exchangeCodeForAccessToken(string $code): string
+    public ?string $redirectUri = null;
+
+    public function exchangeCodeForAccessToken(string $code, string $redirectUri): string
     {
+        $this->redirectUri = $redirectUri;
+
         return 'fake-access-token';
     }
 
