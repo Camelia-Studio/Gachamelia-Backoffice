@@ -15,6 +15,9 @@ essais de l'issue #8. Les tests automatisés restent séparés dans la base `_te
 Dans l'installation `web-infra`, le projet est monté dans le conteneur
 `web-infra-httpd-1` sous `/app/gachamelia-backoffice`.
 
+Le `.env` versionné est en `APP_ENV=prod`. Pour développer, mettre `APP_ENV=dev` et le
+`DEFAULT_URI` local dans `.env.local`.
+
 Symfony ne charge pas `.env.local` en environnement `test`. Définir la connexion
 MySQL locale dans `.env.test.local` (ignoré par Git), avec le même nom de base que
 dans `.env.local`. Doctrine ajoute automatiquement le suffixe `_test` ; ne pas
@@ -35,16 +38,16 @@ restent hors du dépôt et du ZIP de release.
 ## Assets et livraison
 
 En développement, AssetMapper sert les fichiers de `assets/`. Pour valider la
-livraison en production :
+compilation de production :
 
 ```shell
 APP_ENV=prod APP_DEBUG=0 php bin/console asset-map:compile
-bin/build-release-archive verification
 ```
 
-Le ZIP contient `importmap.php` et `public/assets/`, sans les sources d'`assets/`. La
-construction échoue s'il contient des dépendances de développement : installer
-d'abord les dépendances avec `composer install --no-dev`. Consulter
+Pousser un tag `X.Y.Z` de `master` crée la release en brouillon, lance la CI qualité,
+puis construit le ZIP et publie la release. Les workflows viennent de
+[`ci-common`](https://git.crystalyx.net/camelia-studio/ci-common). Le ZIP contient
+`importmap.php` et `public/assets/`, sans les sources d'`assets/`. Consulter
 `apache-subpath.md` pour le déploiement sous un préfixe d'URL. Supprimer uniquement
 le dossier généré `public/assets/` après cette vérification pour retrouver le mode
 développement et voir les changements des sources sans recompiler.

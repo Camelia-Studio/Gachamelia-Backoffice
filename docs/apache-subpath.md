@@ -1,30 +1,24 @@
 # Déploiement Apache dans un sous-chemin
 
-Le projet peut être servi sous un sous-chemin, par exemple `/gachamelia`, à condition
-de configurer le préfixe côté Symfony.
+Le projet peut être servi sous un sous-chemin, par exemple `/gachamelia`. Le préfixe
+est déduit de la requête : il n'y a pas de variable à définir pour lui.
 
-## Variables à définir
+`DEFAULT_URI` permet à Symfony de générer des URLs correctes hors requête HTTP. Le
+`.env` versionné contient l'URL de production ; pour un autre emplacement, la remplacer
+dans `.env.local` :
 
 ```dotenv
-APP_BASE_PATH=/gachamelia
-DEFAULT_URI=https://example.test/gachamelia/
+DEFAULT_URI=https://example.test/gachamelia
 ```
 
-`APP_BASE_PATH` est utilisé par le front controller pour que Symfony reconnaisse
-le sous-chemin public pendant les requêtes HTTP. Le front est servi par
-AssetMapper : les URLs des assets (`importmap()`, `asset()`) sont préfixées à
-l'exécution avec le base path de la requête Symfony, et les imports relatifs entre
-modules JavaScript/CSS sont résolus par le navigateur. Le préfixe n'est donc pas
-figé au moment de la compilation et il ne faut pas le définir dans
-`framework.assets.base_path`, sinon les URLs sont préfixées deux fois.
-`DEFAULT_URI` permet à Symfony de générer des URLs correctes hors requête HTTP.
+URL de redirection à déclarer dans l'application Discord :
+`<DEFAULT_URI>/connexion/discord/retour`.
 
-Changer `APP_BASE_PATH` ne demande pas de recompiler les assets, seulement de vider
-le cache :
-
-```shell
-php bin/console cache:clear
-```
+Le front est servi par AssetMapper : les URLs des assets (`importmap()`, `asset()`)
+sont préfixées à l'exécution avec le base path de la requête Symfony, et les imports
+relatifs entre modules JavaScript/CSS sont résolus par le navigateur. Il ne faut pas
+définir le préfixe dans `framework.assets.base_path`, sinon les URLs sont préfixées
+deux fois.
 
 ## Assets du front
 
@@ -82,9 +76,8 @@ sous-dossier sans ajouter d'alias Apache :
 ```
 
 Dans ce mode, le `.htaccess` à la racine délègue les requêtes vers `public/`.
-Le front controller normalise ensuite la requête avec `APP_BASE_PATH` pour que
-`/gachamelia/` soit traité comme la page d'accueil de l'application, et non
-comme une route `/gachamelia/`.
+Le front controller masque ensuite le segment `/public` pour que `/gachamelia/` soit
+traité comme la page d'accueil de l'application.
 
 ## Apache compatible : alias vers la racine du projet
 

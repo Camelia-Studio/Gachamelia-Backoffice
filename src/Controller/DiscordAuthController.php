@@ -12,6 +12,7 @@ use Symfony\Component\HttpFoundation\RedirectResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Http\Attribute\IsCsrfTokenValid;
 
 #[IsCsrfTokenValid('backoffice', tokenKey: '_token', methods: ['POST'])]
@@ -21,7 +22,6 @@ final class DiscordAuthController extends AbstractController
 
     public function __construct(
         private readonly string $discordClientId,
-        private readonly string $discordRedirectUri,
     ) {
     }
 
@@ -33,7 +33,7 @@ final class DiscordAuthController extends AbstractController
 
         return new RedirectResponse('https://discord.com/oauth2/authorize?'.http_build_query([
             'client_id' => $this->discordClientId,
-            'redirect_uri' => $this->discordRedirectUri,
+            'redirect_uri' => $this->callbackUrl(),
             'response_type' => 'code',
             'scope' => 'identify guilds',
             'state' => $state,
@@ -66,7 +66,7 @@ final class DiscordAuthController extends AbstractController
         }
 
         try {
-            $accessToken = $discordApiClient->exchangeCodeForAccessToken($code);
+            $accessToken = $discordApiClient->exchangeCodeForAccessToken($code, $this->callbackUrl());
             $profile = $discordApiClient->fetchCurrentUser($accessToken);
             $userGuilds = $discordApiClient->fetchCurrentUserGuilds($accessToken);
         } catch (\Throwable) {
@@ -87,6 +87,11 @@ final class DiscordAuthController extends AbstractController
         $backofficeSession->logout();
 
         return $this->redirectToRoute('app_home');
+    }
+
+    private function callbackUrl(): string
+    {
+        return $this->generateUrl('app_discord_callback', referenceType: UrlGeneratorInterface::ABSOLUTE_URL);
     }
 
     /**

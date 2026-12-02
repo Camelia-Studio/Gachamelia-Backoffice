@@ -17,7 +17,6 @@ services:
         autoconfigure: true
         arguments:
             $discordClientId: 'test-discord-client'
-            $discordRedirectUri: 'http://localhost/connexion/discord/retour'
 
     App\Discord\DiscordApiClientInterface:
         public: true

@@ -168,9 +168,7 @@ final class HomeControllerTest extends WebTestCase
 
     public function testAssetUrlsUseSingleSubdirectoryPrefixWhenServedBelowBasePath(): void
     {
-        $_ENV['APP_BASE_PATH'] = $_SERVER['APP_BASE_PATH'] = '/gachamelia';
         $_ENV['DEFAULT_URI'] = $_SERVER['DEFAULT_URI'] = 'https://cila.camelia-studio.org/gachamelia/';
-        putenv('APP_BASE_PATH=/gachamelia');
         putenv('DEFAULT_URI=https://cila.camelia-studio.org/gachamelia/');
 
         self::ensureKernelShutdown();
@@ -216,9 +214,7 @@ final class HomeControllerTest extends WebTestCase
             self::assertIsString($content);
             self::assertStringNotContainsString('/gachamelia/gachamelia/', $content);
         } finally {
-            $_ENV['APP_BASE_PATH'] = $_SERVER['APP_BASE_PATH'] = '';
             $_ENV['DEFAULT_URI'] = $_SERVER['DEFAULT_URI'] = 'http://localhost';
-            putenv('APP_BASE_PATH=');
             putenv('DEFAULT_URI=http://localhost');
             self::ensureKernelShutdown();
         }
