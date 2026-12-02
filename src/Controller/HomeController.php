@@ -34,6 +34,15 @@ final class HomeController extends AbstractController
         ]);
     }
 
+    /** Rendu par Symfony : l'icône est un asset versionné. */
+    #[Route('/site.webmanifest', name: 'app_webmanifest', methods: ['GET'])]
+    public function webmanifest(): Response
+    {
+        return $this->render('seo/site.webmanifest.twig', response: new Response(
+            headers: ['Content-Type' => 'application/manifest+json'],
+        ));
+    }
+
     #[Route('/robots.txt', name: 'app_robots', methods: ['GET'])]
     public function robots(Request $request): Response
     {

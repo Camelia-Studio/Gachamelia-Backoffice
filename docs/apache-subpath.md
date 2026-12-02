@@ -43,12 +43,16 @@ La compilation écrit `public/assets/` (ignoré par git). Supprimer ce dossier e
 local pour retrouver le mode développement.
 
 Le workflow de release inclut les assets compilés dans le ZIP : leur compilation
-sur l'hébergeur n'est pas nécessaire. L'archive conserve `assets/` et `importmap.php`,
-utilisés par AssetMapper, et exclut les fichiers d'environnement locaux, les traces
-de navigateur et les anciens fichiers de build Encore.
+sur l'hébergeur n'est pas nécessaire. L'archive ne contient que les éléments utiles à
+l'exécution : `bin/console`, `config`, `migrations`, `public`, `src`, `templates`,
+`vendor` (production), `.env`, `.htaccess`, les fichiers Composer et `importmap.php`.
+Le tout est rangé dans un dossier `gachamelia-backoffice/`, dont il faut déployer le
+contenu dans le dossier du site.
+Les sources d'`assets/` n'y sont pas : ne pas relancer `asset-map:compile` sur
+l'hébergeur.
 
-Les images statiques référencées par URL stable (`public/images`, `site.webmanifest`,
-image Open Graph) restent dans `public/` et ne passent pas par AssetMapper.
+Les images (`assets/images`) passent aussi par AssetMapper : leur URL est versionnée.
+`site.webmanifest` est rendu par Symfony pour référencer l'icône versionnée.
 
 ## Apache recommandé : alias vers `public/`
 

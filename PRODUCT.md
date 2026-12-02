@@ -58,7 +58,7 @@ Le front repose sur AssetMapper (sans build Node) avec du CSS natif : `assets/st
 
 ## Brand Commitments
 
-Noms présents dans le dépôt : Gachamélia et Camélia Studio. Assets existants : `public/images/gachamelia-bot-avatar.png` et `public/images/gachamelia-hero.jpg`.
+Noms présents dans le dépôt : Gachamélia et Camélia Studio. Assets existants : `assets/images/gachamelia-bot-avatar.png` et `assets/images/gachamelia-hero.jpg`.
 
 Recommandation : conserver ces noms et employer un français clair, accessible aux administrateurs qui ne sont pas développeurs. Leur traitement visuel n’est pas fixé par cette initialisation.
 
