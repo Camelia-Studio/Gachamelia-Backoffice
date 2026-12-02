@@ -38,6 +38,8 @@ final class GuideControllerTest extends WebTestCase
             self::assertSelectorExists(\sprintf('.gd-toc a[href="#%1$s"]', $section));
             self::assertSelectorExists('#'.$section);
         }
+        self::assertSelectorTextContains('#ajouter', 'Gérer le serveur');
+        self::assertSelectorTextContains('#connexion', 'Gérer le serveur');
         self::assertSelectorTextContains('#messages', '%username%');
         self::assertSelectorTextContains('#progression .gd-table', 'XP par message normal');
         self::assertSelectorExists('a[href="/app"]');
