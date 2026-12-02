@@ -46,6 +46,8 @@ Le workflow de release inclut les assets compilés dans le ZIP : leur compilatio
 sur l'hébergeur n'est pas nécessaire. L'archive ne contient que les éléments utiles à
 l'exécution : `bin/console`, `config`, `migrations`, `public`, `src`, `templates`,
 `vendor` (production), `.env`, `.htaccess`, les fichiers Composer et `importmap.php`.
+Le tout est rangé dans un dossier `gachamelia-backoffice/`, dont il faut déployer le
+contenu dans le dossier du site.
 Les sources d'`assets/` n'y sont pas : ne pas relancer `asset-map:compile` sur
 l'hébergeur.
 

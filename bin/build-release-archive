@@ -9,7 +9,8 @@ APP_BASE_PATH="${APP_BASE_PATH:-/gachamelia}"
 DEFAULT_URI="${DEFAULT_URI:-http://localhost${APP_BASE_PATH}/}"
 BUILD_ROOT="${BUILD_ROOT:-var/release}"
 ARCHIVE_NAME="${ARCHIVE_NAME:-${PROJECT_NAME}-${TAG_NAME}.zip}"
-STAGING_DIR="${BUILD_ROOT}/package"
+# Le contenu du ZIP est rangé dans un dossier au nom du projet.
+STAGING_DIR="${BUILD_ROOT}/package/${PROJECT_NAME}"
 ARCHIVE_PATH="${BUILD_ROOT}/${ARCHIVE_NAME}"
 
 rm -rf "${BUILD_ROOT}"
@@ -71,11 +72,11 @@ if ([] === $manifest || [] !== $missing) {
 ' "${STAGING_DIR}/public"
 
 mkdir -p "${BUILD_ROOT}"
-(cd "${STAGING_DIR}" && zip -qr "../${ARCHIVE_NAME}" .)
+(cd "${BUILD_ROOT}/package" && zip -qr "../${ARCHIVE_NAME}" "${PROJECT_NAME}")
 
 # Secrets locaux, cache et outils de développement n'ont rien à faire dans l'archive.
 forbidden_files="$(unzip -Z1 "${ARCHIVE_PATH}" \
-    | grep -E '^(\.env\.|\.git|var/|tests/|docs/|assets/|config/secrets/.*\.decrypt\.private\.php$|vendor/(phpunit|phpstan/phpstan|rector|friendsofphp|symfony/(maker-bundle|web-profiler-bundle|debug-bundle))/)' || true)"
+    | grep -E "^${PROJECT_NAME}/"'(\.env\.|\.git|var/|tests/|docs/|assets/|config/secrets/.*\.decrypt\.private\.php$|vendor/(phpunit|phpstan/phpstan|rector|friendsofphp|symfony/(maker-bundle|web-profiler-bundle|debug-bundle))/)' || true)"
 if [ -n "${forbidden_files}" ]; then
     echo "L'archive contient des fichiers interdits :" >&2
     printf '%s\n' "${forbidden_files}" | head -n 20 >&2 || true
