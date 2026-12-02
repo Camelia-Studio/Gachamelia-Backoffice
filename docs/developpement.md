@@ -42,7 +42,9 @@ APP_ENV=prod APP_DEBUG=0 php bin/console asset-map:compile
 bin/build-release-archive verification
 ```
 
-Le ZIP contient `assets/`, `importmap.php` et `public/assets/`. Consulter
+Le ZIP contient `importmap.php` et `public/assets/`, sans les sources d'`assets/`. La
+construction échoue s'il contient des dépendances de développement : installer
+d'abord les dépendances avec `composer install --no-dev`. Consulter
 `apache-subpath.md` pour le déploiement sous un préfixe d'URL. Supprimer uniquement
 le dossier généré `public/assets/` après cette vérification pour retrouver le mode
 développement et voir les changements des sources sans recompiler.

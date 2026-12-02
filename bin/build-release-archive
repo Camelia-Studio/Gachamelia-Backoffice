@@ -15,36 +15,20 @@ ARCHIVE_PATH="${BUILD_ROOT}/${ARCHIVE_NAME}"
 rm -rf "${BUILD_ROOT}"
 mkdir -p "${STAGING_DIR}"
 
-rsync -a --delete \
-    --exclude '/.git/' \
-    --exclude '/.gitea/' \
-    --exclude '/.github/' \
-    --exclude '/.idea/' \
-    --exclude '/.fleet/' \
-    --exclude '/.vscode/' \
-    --exclude '/.phpunit.cache/' \
-    --exclude '/.playwright-mcp/' \
-    --exclude '/.impeccable/' \
-    --exclude '/.php-cs-fixer.cache' \
-    --exclude '/.superpowers/' \
-    --exclude '/.editorconfig' \
-    --exclude '/.gitignore' \
-    --exclude '/.env.dev' \
-    --exclude '/.env.test' \
-    --exclude '/.env.local' \
-    --exclude '/.env.local.php' \
-    --exclude '/.env.*.local' \
-    --exclude '/bin/build-release-archive' \
-    --exclude '/bin/phpunit' \
+# Seuls les éléments utiles à l'exécution sont copiés : un fichier ajouté au dépôt n'entre pas
+# dans l'archive par défaut. Les sources d'assets/ sont remplacées par public/assets/.
+rsync -a \
     --exclude '/config/reference.php' \
-    --exclude '/docker/' \
-    --exclude '/docs/' \
-    --exclude '/node_modules/' \
+    --exclude '/config/services_test.yaml' \
+    --exclude '/config/secrets/*/*.decrypt.private.php' \
     --exclude '/public/build/' \
-    --exclude '/phpunit.dist.xml' \
-    --exclude '/tests/' \
-    --exclude '/var/' \
-    ./ "${STAGING_DIR}/"
+    --exclude '.DS_Store' \
+    config migrations public src templates vendor \
+    .env .htaccess composer.json composer.lock symfony.lock importmap.php \
+    "${STAGING_DIR}/"
+
+mkdir -p "${STAGING_DIR}/bin"
+cp -p bin/console "${STAGING_DIR}/bin/console"
 
 php -r '
 [$path, $appEnv, $appDebug, $basePath, $defaultUri] = array_slice($argv, 1);
@@ -75,7 +59,28 @@ test -f "${STAGING_DIR}/public/assets/importmap.json"
 test -f "${STAGING_DIR}/.htaccess"
 test -f "${STAGING_DIR}/public/.htaccess"
 
+# Toute entrée du manifest doit exister dans l'archive.
+php -r '
+$public = $argv[1];
+$manifest = json_decode(file_get_contents($public."/assets/manifest.json"), true, flags: JSON_THROW_ON_ERROR);
+$missing = array_filter($manifest, static fn (string $path): bool => !is_file($public.$path));
+if ([] === $manifest || [] !== $missing) {
+    fwrite(STDERR, "Assets compilés manquants : ".implode(", ", $missing)."\n");
+    exit(1);
+}
+' "${STAGING_DIR}/public"
+
 mkdir -p "${BUILD_ROOT}"
 (cd "${STAGING_DIR}" && zip -qr "../${ARCHIVE_NAME}" .)
+
+# Secrets locaux, cache et outils de développement n'ont rien à faire dans l'archive.
+forbidden_files="$(unzip -Z1 "${ARCHIVE_PATH}" \
+    | grep -E '^(\.env\.|\.git|var/|tests/|docs/|assets/|config/secrets/.*\.decrypt\.private\.php$|vendor/(phpunit|phpstan/phpstan|rector|friendsofphp|symfony/(maker-bundle|web-profiler-bundle|debug-bundle))/)' || true)"
+if [ -n "${forbidden_files}" ]; then
+    echo "L'archive contient des fichiers interdits :" >&2
+    printf '%s\n' "${forbidden_files}" | head -n 20 >&2 || true
+    rm -f "${ARCHIVE_PATH}"
+    exit 1
+fi
 
 echo "${ARCHIVE_PATH}"
