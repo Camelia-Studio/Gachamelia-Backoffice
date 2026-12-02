@@ -6,17 +6,17 @@ on:
 
 jobs:
     draft:
-        uses: camelia-studio/ci-common/.gitea/workflows/release-draft.yml@v1.0.0
+        uses: camelia-studio/ci-common/.gitea/workflows/release-draft.yml@v1.0.1
 
     quality:
         needs: draft
-        uses: camelia-studio/ci-common/.gitea/workflows/php-quality.yml@v1.0.0
+        uses: camelia-studio/ci-common/.gitea/workflows/php-quality.yml@v1.0.1
         with:
             php_version: '8.3'
 
     package:
         needs: quality
-        uses: camelia-studio/ci-common/.gitea/workflows/symfony-package.yml@v1.0.0
+        uses: camelia-studio/ci-common/.gitea/workflows/symfony-package.yml@v1.0.1
         with:
             app_name: gachamelia-backoffice
             php_version: '8.3'
