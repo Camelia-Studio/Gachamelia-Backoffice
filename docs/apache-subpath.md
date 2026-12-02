@@ -3,11 +3,16 @@
 Le projet peut être servi sous un sous-chemin, par exemple `/gachamelia`. Le préfixe
 est déduit de la requête : il n'y a pas de variable à définir pour lui.
 
-`DEFAULT_URI` permet à Symfony de générer des URLs correctes hors requête HTTP :
+`DEFAULT_URI` permet à Symfony de générer des URLs correctes hors requête HTTP. Le
+`.env` versionné contient l'URL de production ; pour un autre emplacement, la remplacer
+dans `.env.local` :
 
 ```dotenv
-DEFAULT_URI=https://example.test/gachamelia/
+DEFAULT_URI=https://example.test/gachamelia
 ```
+
+URL de redirection à déclarer dans l'application Discord :
+`<DEFAULT_URI>/connexion/discord/retour`.
 
 Le front est servi par AssetMapper : les URLs des assets (`importmap()`, `asset()`)
 sont préfixées à l'exécution avec le base path de la requête Symfony, et les imports

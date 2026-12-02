@@ -15,8 +15,8 @@ essais de l'issue #8. Les tests automatisés restent séparés dans la base `_te
 Dans l'installation `web-infra`, le projet est monté dans le conteneur
 `web-infra-httpd-1` sous `/app/gachamelia-backoffice`.
 
-Le `.env` versionné est en `APP_ENV=prod`. Pour développer, mettre `APP_ENV=dev` dans
-`.env.local`.
+Le `.env` versionné est en `APP_ENV=prod`. Pour développer, mettre `APP_ENV=dev` et le
+`DEFAULT_URI` local dans `.env.local`.
 
 Symfony ne charge pas `.env.local` en environnement `test`. Définir la connexion
 MySQL locale dans `.env.test.local` (ignoré par Git), avec le même nom de base que
