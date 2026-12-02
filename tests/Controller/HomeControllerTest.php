@@ -35,16 +35,16 @@ final class HomeControllerTest extends WebTestCase
         self::assertSelectorTextContains('body', 'Backoffice');
         self::assertSelectorTextContains('body', 'Ouvrir le menu');
         self::assertSelectorTextContains('body', 'À conserver');
-        self::assertSame(
-            '/images/gachamelia-hero.jpg',
-            $crawler->filter('[data-testid="hero-visual"]')->attr('src'),
+        self::assertMatchesRegularExpression(
+            '#^/assets/images/gachamelia-hero-[\w-]+\.jpg$#',
+            $crawler->filter('[data-testid="hero-visual"]')->attr('src') ?? '',
+        );
+        self::assertMatchesRegularExpression(
+            '#^/assets/images/gachamelia-bot-avatar-[\w-]+\.png$#',
+            $crawler->filter('[data-testid="bot-avatar-visual"]')->attr('src') ?? '',
         );
         self::assertSame(
-            '/images/gachamelia-bot-avatar.png',
-            $crawler->filter('[data-testid="bot-avatar-visual"]')->attr('src'),
-        );
-        self::assertSame(
-            $crawler->filter('img[src="/images/gachamelia-bot-avatar.png"]')->count(),
+            $crawler->filter('img[src^="/assets/images/gachamelia-bot-avatar-"]')->count(),
             $crawler->filter('.lp-brand img, .lp-drawer-brand img, img.lp-avatar')->count(),
             'Every bot avatar must use a component that rounds it.',
         );
@@ -144,14 +144,20 @@ final class HomeControllerTest extends WebTestCase
         );
         self::assertSame('index, follow', $crawler->filter('meta[name="robots"]')->attr('content'));
         self::assertSame('http://localhost/', $crawler->filter('link[rel="canonical"]')->attr('href'));
-        self::assertSame('/images/gachamelia-bot-avatar.png', $crawler->filter('link[rel="icon"]')->attr('href'));
+        self::assertMatchesRegularExpression(
+            '#^/assets/images/gachamelia-bot-avatar-[\w-]+\.png$#',
+            $crawler->filter('link[rel="icon"]')->attr('href') ?? '',
+        );
         self::assertSame('/site.webmanifest', $crawler->filter('link[rel="manifest"]')->attr('href'));
         self::assertSame(
             'Gachamélia - Bot gacha communautaire Discord',
             $crawler->filter('meta[property="og:title"]')->attr('content'),
         );
         self::assertSame('website', $crawler->filter('meta[property="og:type"]')->attr('content'));
-        self::assertSame('http://localhost/images/gachamelia-hero.jpg', $crawler->filter('meta[property="og:image"]')->attr('content'));
+        self::assertMatchesRegularExpression(
+            '#^http://localhost/assets/images/gachamelia-hero-[\w-]+\.jpg$#',
+            $crawler->filter('meta[property="og:image"]')->attr('content') ?? '',
+        );
         self::assertSame('summary_large_image', $crawler->filter('meta[name="twitter:card"]')->attr('content'));
         self::assertSelectorExists('script[type="application/ld+json"]');
         self::assertStringContainsString(
@@ -182,21 +188,21 @@ final class HomeControllerTest extends WebTestCase
             ]);
 
             self::assertResponseIsSuccessful();
-            self::assertSame(
-                '/gachamelia/images/gachamelia-hero.jpg',
-                $crawler->filter('[data-testid="hero-visual"]')->attr('src'),
+            self::assertMatchesRegularExpression(
+                '#^/gachamelia/assets/images/gachamelia-hero-[\w-]+\.jpg$#',
+                $crawler->filter('[data-testid="hero-visual"]')->attr('src') ?? '',
             );
-            self::assertSame(
-                '/gachamelia/images/gachamelia-bot-avatar.png',
-                $crawler->filter('[data-testid="bot-avatar-visual"]')->attr('src'),
+            self::assertMatchesRegularExpression(
+                '#^/gachamelia/assets/images/gachamelia-bot-avatar-[\w-]+\.png$#',
+                $crawler->filter('[data-testid="bot-avatar-visual"]')->attr('src') ?? '',
             );
             self::assertSame(
                 '/gachamelia/site.webmanifest',
                 $crawler->filter('link[rel="manifest"]')->attr('href'),
             );
-            self::assertSame(
-                'https://cila.camelia-studio.org/gachamelia/images/gachamelia-hero.jpg',
-                $crawler->filter('meta[property="og:image"]')->attr('content'),
+            self::assertMatchesRegularExpression(
+                '#^https://cila\.camelia-studio\.org/gachamelia/assets/images/gachamelia-hero-[\w-]+\.jpg$#',
+                $crawler->filter('meta[property="og:image"]')->attr('content') ?? '',
             );
             $importMap = json_decode($crawler->filter('script[type="importmap"]')->text(), true, flags: JSON_THROW_ON_ERROR);
             self::assertStringStartsWith('/gachamelia/assets/app-', $importMap['imports']['app']);
@@ -220,13 +226,22 @@ final class HomeControllerTest extends WebTestCase
 
     public function testSiteManifestUsesRelativeUrlsForSubdirectoryDeployments(): void
     {
-        $content = file_get_contents(\dirname(__DIR__, 2).'/public/site.webmanifest');
+        $client = self::createClient();
+        $client->request('GET', '/site.webmanifest');
+
+        self::assertResponseIsSuccessful();
+        self::assertResponseHeaderSame('content-type', 'application/manifest+json');
+        $content = $client->getResponse()->getContent();
         self::assertIsString($content);
         $manifest = json_decode($content, true, flags: JSON_THROW_ON_ERROR);
 
         self::assertSame('./', $manifest['start_url']);
         self::assertSame('./', $manifest['scope']);
-        self::assertSame('images/gachamelia-bot-avatar.png', $manifest['icons'][0]['src']);
+        self::assertSame('Gachamélia', $manifest['name']);
+        self::assertMatchesRegularExpression(
+            '#^/assets/images/gachamelia-bot-avatar-[\w-]+\.png$#',
+            $manifest['icons'][0]['src'],
+        );
     }
 
     public function testSeoUtilityEndpointsUseCurrentHost(): void
