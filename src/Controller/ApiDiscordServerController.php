@@ -25,6 +25,7 @@ final class ApiDiscordServerController extends AbstractController
     #[Route('/api/discord-servers/{discordId}/catalogue', name: 'api_discord_servers_catalogue', methods: ['GET'])]
     public function catalogue(
         string $discordId,
+        Request $request,
         EntityManagerInterface $entityManager,
         CatalogValidator $catalogValidator,
     ): JsonResponse {
@@ -36,7 +37,7 @@ final class ApiDiscordServerController extends AbstractController
         return $this->json([
             'server' => $this->serverPayload($server),
             'validation' => $catalogValidator->validateServer($server)->toArray(),
-            'catalogue' => $this->cataloguePayload($entityManager, $server),
+            'catalogue' => $this->cataloguePayload($entityManager, $server, $request->query->getBoolean('message_xp_filters')),
         ]);
     }
 
@@ -227,8 +228,14 @@ final class ApiDiscordServerController extends AbstractController
      *     elements: list<array{id: int, name: string, emoji: array{source: string, unicode: ?string, id: ?string, name: ?string, animated: bool, markup: string, cdn_url: ?string}}>
      * }
      */
-    private function cataloguePayload(EntityManagerInterface $entityManager, DiscordServer $server): array
+    private function cataloguePayload(EntityManagerInterface $entityManager, DiscordServer $server, bool $includeMessageXpFilters): array
     {
+        $progression = $server->progressionSettings();
+        unset($progression['role_xp_bonuses']);
+        if (!$includeMessageXpFilters) {
+            unset($progression['excluded_message_prefixes']);
+        }
+
         return [
             'ranks' => array_map(
                 fn (Rank $rank): array => [
@@ -284,7 +291,7 @@ final class ApiDiscordServerController extends AbstractController
                 ],
                 $entityManager->getRepository(Element::class)->findBy(['server' => $server], ['name' => 'ASC']),
             ),
-            'progression' => $server->progressionSettings(),
+            'progression' => $progression,
         ];
     }
 

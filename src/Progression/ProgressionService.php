@@ -14,6 +14,8 @@ use Doctrine\ORM\EntityManagerInterface;
 
 final readonly class ProgressionService
 {
+    private const int DAILY_VOICE_MINUTES = 180;
+
     public function __construct(
         private EntityManagerInterface $entityManager,
         private string $timezone = 'Europe/Paris',
@@ -21,7 +23,7 @@ final readonly class ProgressionService
     }
 
     /** @return array{gain: int, rank_ups: list<int>, new_constellations: int, quarter: int} */
-    public function grant(GachaUser $user, string $source, string $channelId): array
+    public function grant(GachaUser $user, string $source, string $channelId, ?XpAwardContext $context = null): array
     {
         $server = $user->server();
         $settings = ProgressionSettings::validate($server->progressionSettings());
@@ -45,9 +47,16 @@ final readonly class ProgressionService
         $now = new \DateTimeImmutable('now', new \DateTimeZone($this->timezone));
         $quarterBefore = $this->quarter($user->progressionXp(), $index, $settings);
 
-        $gain = 'message' === $source ? $settings['message_xp'] : $settings['voice_xp'];
+        $voiceMinutes = 'voice' === $source ? ProgressionSettings::VOICE_INTERVAL_MINUTES : 0;
+        $dailyXp = $this->dailyXp($user, $now);
+        if ($dailyXp->voiceMinutes() + $voiceMinutes > self::DAILY_VOICE_MINUTES) {
+            return ['gain' => 0, 'rank_ups' => [], 'new_constellations' => 0, 'quarter' => $quarterBefore];
+        }
+
+        $base = 'message' === $source ? $settings['message_xp'] : $settings['voice_xp'];
+        $gain = $context?->gain($base, $settings['role_xp_bonuses']) ?? $base;
         $user->addProgressionXp($gain);
-        $this->recordDailyXp($user, $source, $gain, $now);
+        $dailyXp->add($source, $gain, $voiceMinutes);
 
         $rankUps = [];
         $newConstellations = 0;
@@ -101,7 +110,7 @@ final readonly class ProgressionService
         $this->entityManager->persist(new ProgressionEvent($user, $type, $tier, $ranks[$tier - 1], $previous, $new, $now));
     }
 
-    private function recordDailyXp(GachaUser $user, string $source, int $gain, \DateTimeImmutable $now): void
+    private function dailyXp(GachaUser $user, \DateTimeImmutable $now): DailyXp
     {
         $day = $now->setTime(0, 0);
         $dailyXp = $this->entityManager->getRepository(DailyXp::class)->findOneBy(['user' => $user, 'day' => $day]);
@@ -109,7 +118,8 @@ final readonly class ProgressionService
             $dailyXp = new DailyXp($user, $day);
             $this->entityManager->persist($dailyXp);
         }
-        $dailyXp->add($source, $gain);
+
+        return $dailyXp;
     }
 
     /** @param list<int> $ids

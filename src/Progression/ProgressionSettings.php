@@ -6,6 +6,9 @@ namespace App\Progression;
 
 final class ProgressionSettings
 {
+    public const int VOICE_INTERVAL_MINUTES = 5;
+    public const int MAX_ROLE_BONUS_CENTS = 2_147_483_647;
+
     public const array DEFAULTS = [
         'rank_ids' => [null, null, null, null, null],
         'thresholds' => [10000, 150000, 450000, 960000],
@@ -13,15 +16,17 @@ final class ProgressionSettings
         'constellation_threshold' => 1111111,
         'message_xp' => 7,
         'voice_xp' => 15,
-        'voice_interval_minutes' => 5,
+        'voice_interval_minutes' => self::VOICE_INTERVAL_MINUTES,
         'message_channel_ids' => [],
         'voice_channel_ids' => [],
+        'excluded_message_prefixes' => [],
+        'role_xp_bonuses' => [],
     ];
 
     /**
      * @param array<string, mixed> $input
      *
-     * @return array{rank_ids: list<int|null>, thresholds: list<int>, quarter_percentages: list<int>, constellation_threshold: int, message_xp: int, voice_xp: int, voice_interval_minutes: int, message_channel_ids: list<string>, voice_channel_ids: list<string>}|null
+     * @return array{rank_ids: list<int|null>, thresholds: list<int>, quarter_percentages: list<int>, constellation_threshold: int, message_xp: int, voice_xp: int, voice_interval_minutes: int, message_channel_ids: list<string>, voice_channel_ids: list<string>, excluded_message_prefixes: list<string>, role_xp_bonuses: list<array{role_id: string, bonus_cents: int}>}|null
      */
     public static function validate(array $input): ?array
     {
@@ -59,7 +64,7 @@ final class ProgressionSettings
             }
             $previous = $quarter;
         }
-        foreach (['constellation_threshold', 'message_xp', 'voice_xp', 'voice_interval_minutes'] as $key) {
+        foreach (['constellation_threshold', 'message_xp', 'voice_xp'] as $key) {
             if (!\is_int($input[$key] ?? null) || $input[$key] <= 0) {
                 return null;
             }
@@ -75,6 +80,29 @@ final class ProgressionSettings
                 }
             }
         }
+        $prefixes = $input['excluded_message_prefixes'] ?? [];
+        if (!\is_array($prefixes) || !array_is_list($prefixes) || \count($prefixes) > 20) {
+            return null;
+        }
+        foreach ($prefixes as $prefix) {
+            if (!\is_string($prefix) || 1 !== preg_match('/^\S{1,20}$/uD', $prefix)) {
+                return null;
+            }
+        }
+        $roleBonuses = $input['role_xp_bonuses'] ?? [];
+        if (!\is_array($roleBonuses) || !array_is_list($roleBonuses)) {
+            return null;
+        }
+        $configuredRoles = [];
+        foreach ($roleBonuses as $rule) {
+            $roleId = $rule['role_id'] ?? null;
+            $bonus = $rule['bonus_cents'] ?? null;
+            if (!\is_string($roleId) || !preg_match('/^[0-9]{1,32}$/D', $roleId) || isset($configuredRoles[$roleId])
+                || !\is_int($bonus) || $bonus < 0 || $bonus > self::MAX_ROLE_BONUS_CENTS) {
+                return null;
+            }
+            $configuredRoles[$roleId] = true;
+        }
 
         return [
             'rank_ids' => $rankIds,
@@ -83,9 +111,11 @@ final class ProgressionSettings
             'constellation_threshold' => $input['constellation_threshold'],
             'message_xp' => $input['message_xp'],
             'voice_xp' => $input['voice_xp'],
-            'voice_interval_minutes' => $input['voice_interval_minutes'],
+            'voice_interval_minutes' => self::VOICE_INTERVAL_MINUTES,
             'message_channel_ids' => $input['message_channel_ids'] ?? [],
             'voice_channel_ids' => $input['voice_channel_ids'] ?? [],
+            'excluded_message_prefixes' => array_values(array_unique($prefixes)),
+            'role_xp_bonuses' => $roleBonuses,
         ];
     }
 }

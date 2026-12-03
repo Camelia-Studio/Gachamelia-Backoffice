@@ -1374,7 +1374,20 @@ html[data-backoffice-theme] {
     justify-content: flex-end;
 }
 
+.bo-role-bonus-actions {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+#bonus-roles {
+    scroll-margin-top: 5.5rem;
+}
+
 @media (max-width: 47.99rem) {
+    #bonus-roles {
+        scroll-margin-top: 9rem;
+    }
+
     .bo-progression-step,
     .bo-progression-grid,
     .bo-progression-grid--quarters {
