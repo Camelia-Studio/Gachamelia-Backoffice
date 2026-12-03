@@ -11,6 +11,7 @@ use Doctrine\Migrations\Exception\AbortMigration;
 use DoctrineMigrations\Version20260721231728;
 use DoctrineMigrations\Version20260728120000;
 use DoctrineMigrations\Version20261125225525;
+use DoctrineMigrations\Version20261203221500;
 use Psr\Log\NullLogger;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
@@ -25,10 +26,13 @@ final class MultiServerMigrationPreflightTest extends KernelTestCase
         require_once \dirname(__DIR__, 2).'/migrations/Version20260721231728.php';
         require_once \dirname(__DIR__, 2).'/migrations/Version20260728120000.php';
         require_once \dirname(__DIR__, 2).'/migrations/Version20261125225525.php';
+        require_once \dirname(__DIR__, 2).'/migrations/Version20261203221500.php';
     }
 
     public function testInvalidHistoricalDataAbortsBeforeAnyDdlAndCanBeRetried(): void
     {
+        $schema = $this->connection()->createSchemaManager()->introspectSchema();
+        $this->executeMigration($this->voiceMinutesMigration(), $schema, false);
         $schema = $this->connection()->createSchemaManager()->introspectSchema();
         $this->executeMigration($this->progressionJournalMigration(), $schema, false);
         $schema = $this->connection()->createSchemaManager()->introspectSchema();
@@ -104,12 +108,22 @@ final class MultiServerMigrationPreflightTest extends KernelTestCase
                 $this->connection()->createSchemaManager()->introspectSchema(),
                 true,
             );
+            $this->executeMigration(
+                $this->voiceMinutesMigration(),
+                $this->connection()->createSchemaManager()->introspectSchema(),
+                true,
+            );
         }
     }
 
     private function progressionJournalMigration(): Version20261125225525
     {
         return new Version20261125225525($this->connection(), new NullLogger());
+    }
+
+    private function voiceMinutesMigration(): Version20261203221500
+    {
+        return new Version20261203221500($this->connection(), new NullLogger());
     }
 
     private function migration(): Version20260721231728

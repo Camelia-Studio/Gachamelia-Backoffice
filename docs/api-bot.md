@@ -521,6 +521,31 @@ Comportement :
 
 Réponse : même format `user` que la route `PUT`.
 
+### Accorder de l’XP
+
+```http
+POST /api/discord-servers/{discordId}/users/{userDiscordId}/xp
+Authorization: Bearer <token>
+Content-Type: application/json
+```
+
+```json
+{
+  "source": "message",
+  "channel_id": "123456789",
+  "message_length": 100,
+  "channel_message_count": 120,
+  "boosting": true,
+  "donor_tier": 2
+}
+```
+
+Le bot vérifie l’éligibilité Discord. Il envoie la longueur en points de code Unicode après suppression des espaces aux extrémités, ainsi que le nombre de messages précédents dans les 168 dernières heures. Le nombre peut être plafonné à 286, où le coefficient atteint son minimum. Le niveau Tipeee vaut de 0 à 4 et correspond au rôle le plus élevé détenu.
+
+Pour une période vocale, envoyer `source: "voice"` avec le salon, le statut de boost et le niveau Tipeee. Le serveur comptabilise cinq minutes par gain dans le jour en cours, selon le fuseau Europe/Paris. Après 180 minutes, la route répond avec `progression.gain: 0` et les totaux du joueur. Les gains vocaux antérieurs à la migration restent dans le journal XP. Les minutes sont enregistrées à partir de la migration.
+
+La réponse contient `progression` (`gain`, `rank_ups`, `new_constellations`, `quarter`) et `user`. Pendant la mise à jour des deux services, les requêtes historiques qui envoient uniquement `source` et `channel_id` conservent les gains de base.
+
 ## Mapping depuis le bot Java actuel
 
 | Code actuel | Remplacement API |

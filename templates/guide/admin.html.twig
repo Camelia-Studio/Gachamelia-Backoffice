@@ -31,7 +31,7 @@
         <ul class="gd-list">
             <li><em>Voir les salons</em>, <em>Envoyer des messages</em> et <em>Intégrer des liens</em> dans les salons d'arrivée et de départ : il y publie les invocations et les adieux ;</li>
             <li><em>Gérer les rôles</em>, avec son propre rôle placé au-dessus des rôles de rang : il donne à chaque membre le rôle Discord de sa rareté ;</li>
-            <li><em>Voir les salons</em> dans les salons texte et vocaux qui rapportent de l'XP.</li>
+            <li><em>Voir les salons</em> dans les salons qui rapportent de l'XP et <em>Voir les anciens messages</em> dans les salons texte concernés.</li>
         </ul>
         <p class="gd-note">
             À son arrivée, le bot enregistre le serveur, puis crée la fiche des membres déjà présents
@@ -115,8 +115,8 @@
 
         <h3 class="gd-subtitle">Salons autorisés</h3>
         <p>
-            Cochez les salons texte et vocaux qui rapportent de l'XP. Une liste vide bloque les gains correspondants :
-            par défaut, aucun salon ne rapporte rien.
+            Cochez les salons texte et vocaux qui rapportent de l'XP. Aucun salon n’est sélectionné par défaut.
+            Ajoutez les préfixes des commandes à exclure, par exemple <code>!</code> ou <code>?</code>.
         </p>
 
         <h3 class="gd-subtitle">Paliers et gains</h3>
@@ -129,9 +129,8 @@
                     <tr><td>Rangs et seuils</td><td>Le rang de chaque étoile, et l'XP nécessaire pour passer à la suivante</td><td>10 000, 150 000, 450 000, 960 000</td></tr>
                     <tr><td>Quarts de lune</td><td>Étapes intermédiaires, en pourcentage du seuil suivant</td><td>20, 40, 60, 80 %</td></tr>
                     <tr><td>XP par constellation</td><td>Après 5★, chaque tranche donne une constellation</td><td>1 111 111</td></tr>
-                    <tr><td>XP par message normal</td><td>Gain pour un message dans un salon autorisé</td><td>7</td></tr>
-                    <tr><td>XP par période vocale</td><td>Gain pour chaque période passée dans un salon vocal autorisé</td><td>15</td></tr>
-                    <tr><td>Durée d'une période vocale</td><td>Durée en minutes d'une période vocale</td><td>5</td></tr>
+                    <tr><td>XP par message normal</td><td>Gain de base pondéré par la longueur du message et l’activité du salon</td><td>7</td></tr>
+                    <tr><td>XP par période vocale</td><td>Gain de base pour cinq minutes consécutives, dans la limite de trois heures par jour</td><td>15</td></tr>
                 </tbody>
             </table>
         </div>

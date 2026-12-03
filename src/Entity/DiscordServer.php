@@ -95,7 +95,9 @@ class DiscordServer
     /** @return array<string, mixed> */
     public function progressionSettings(): array
     {
-        return array_replace(ProgressionSettings::DEFAULTS, $this->progressionSettings ?? []);
+        return array_replace(ProgressionSettings::DEFAULTS, $this->progressionSettings ?? [], [
+            'voice_interval_minutes' => ProgressionSettings::VOICE_INTERVAL_MINUTES,
+        ]);
     }
 
     /** @param array<string, mixed> $settings */

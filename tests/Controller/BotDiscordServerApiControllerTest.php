@@ -904,11 +904,16 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
         ], content: '{}');
         self::assertResponseStatusCodeSame(Response::HTTP_CREATED);
 
-        foreach ([['message', '111'], ['voice', '222']] as [$source, $channelId]) {
+        $awardXp = function (array $payload) use ($client, $token): array {
             $client->request('POST', '/api/discord-servers/123456789/users/42/xp', server: [
                 'HTTP_AUTHORIZATION' => 'Bearer '.$token,
                 'CONTENT_TYPE' => 'application/json',
-            ], content: json_encode(['source' => $source, 'channel_id' => $channelId], JSON_THROW_ON_ERROR));
+            ], content: json_encode($payload, JSON_THROW_ON_ERROR));
+
+            return $this->jsonPayload($client);
+        };
+        foreach ([['message', '111'], ['voice', '222']] as [$source, $channelId]) {
+            $awardXp(['source' => $source, 'channel_id' => $channelId]);
             self::assertResponseIsSuccessful();
         }
 
@@ -927,18 +932,34 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
             ['type' => 'rank', 'tier' => 2, 'previous_value' => 1, 'new_value' => 2, 'rank_id' => $rankIds[1], 'rank_name' => '2★'],
         ], $journal());
 
+        $daily = function () use ($userId): array {
+            $row = $this->connection()->fetchAssociative(
+                'SELECT server_id, message_xp, voice_xp, voice_minutes FROM user_daily_xp WHERE user_id = ?',
+                [$userId],
+            );
+            self::assertIsArray($row);
+
+            return array_map(intval(...), array_values($row));
+        };
+        self::assertSame([$catalogue['server_id'], 7, 15, 5], $daily());
+        $this->connection()->update('user_daily_xp', ['voice_minutes' => 175], ['user_id' => $userId]);
+
+        $voice = ['source' => 'voice', 'channel_id' => '222', 'boosting' => true, 'donor_tier' => 4];
+        self::assertSame(68, $awardXp($voice)['progression']['gain']);
+        self::assertSame(0, $awardXp($voice)['progression']['gain']);
+
+        $message = ['source' => 'message', 'channel_id' => '111', 'boosting' => true, 'donor_tier' => 2];
+        $awardXp($message + ['message_length' => 0, 'channel_message_count' => 100]);
+        self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
+        self::assertSame(33, $awardXp($message + ['message_length' => 100, 'channel_message_count' => 100])['progression']['gain']);
+        self::assertSame([$catalogue['server_id'], 40, 83, 180], $daily());
+
         // Renommer puis supprimer le rang ne doit ni bloquer la suppression ni effacer l'historique.
         $this->connection()->update('ranks', ['name' => 'Renommé'], ['id' => $rankIds[1]]);
         $this->connection()->update('discord_servers', ['progression_settings' => null], ['id' => $catalogue['server_id']]);
         $this->connection()->update('users', ['rank_id' => $catalogue['rank_id']], ['id' => $userId]);
         $this->connection()->delete('ranks', ['id' => $rankIds[1]]);
         self::assertSame(['rank_id' => null, 'rank_name' => '2★'], array_intersect_key($journal()[2], ['rank_id' => true, 'rank_name' => true]));
-
-        $daily = $this->connection()->fetchAllAssociative('SELECT server_id, message_xp, voice_xp FROM user_daily_xp WHERE user_id = ?', [$userId]);
-        self::assertCount(1, $daily);
-        self::assertSame($catalogue['server_id'], (int) $daily[0]['server_id']);
-        self::assertSame(7, (int) $daily[0]['message_xp']);
-        self::assertSame(15, (int) $daily[0]['voice_xp']);
     }
 
     private function requestAccessToken(KernelBrowser $client): string

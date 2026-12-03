@@ -228,6 +228,10 @@
                                             <label class="bo-field">Ajouter des IDs de salons texte
                                                 <textarea name="message_channel_ids_manual" class="bo-input" rows="2" placeholder="Un ID par ligne ou séparés par des virgules"></textarea>
                                             </label>
+                                            <label class="bo-field">Préfixes des commandes exclues de l’XP
+                                                <input name="excluded_message_prefixes" type="text" class="bo-input" value="{{ catalog.progression.excluded_message_prefixes|join(' ') }}" placeholder="! ?" aria-describedby="xp-prefix-help">
+                                                <small id="xp-prefix-help">Séparez les préfixes par des espaces. Les commandes slash sont toujours exclues.</small>
+                                            </label>
                                         </fieldset>
                                         <fieldset class="bo-progression-group">
                                             <legend>Vocal</legend>
@@ -244,7 +248,7 @@
                                             </label>
                                         </fieldset>
                                     </div>
-                                    <div class="bo-progression-actions"><button type="submit" class="bo-btn bo-btn--ink">Enregistrer les salons</button></div>
+                                    <div class="bo-progression-actions"><button type="submit" class="bo-btn bo-btn--ink">Enregistrer les salons et exclusions</button></div>
                                 </form>
                             </section>
                             <section class="bo-panel bo-panel--padded bo-progression">
@@ -300,11 +304,8 @@
                                         <label class="bo-field">XP par message normal
                                         <input name="message_xp" type="number" min="1" value="{{ catalog.progression.message_xp }}" required class="bo-input">
                                         </label>
-                                        <label class="bo-field">XP par période vocale
+                                        <label class="bo-field">XP de base par 5 minutes en vocal
                                         <input name="voice_xp" type="number" min="1" value="{{ catalog.progression.voice_xp }}" required class="bo-input">
-                                        </label>
-                                        <label class="bo-field">Durée d’une période vocale · min
-                                        <input name="voice_interval_minutes" type="number" min="1" value="{{ catalog.progression.voice_interval_minutes }}" required class="bo-input">
                                         </label>
                                         </div>
                                     </fieldset>

@@ -666,15 +666,18 @@ final class DiscordBackofficeControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorExists('input[name="message_channel_ids[]"][value="111111111111111111"]');
         self::assertSelectorExists('input[name="voice_channel_ids[]"][value="222222222222222222"]');
+        self::assertSelectorExists('input[name="excluded_message_prefixes"]');
 
         $this->post($client, '/app/serveurs/admin/progression/salons', [
             'message_channel_ids' => ['111111111111111111'],
             'voice_channel_ids' => ['222222222222222222'],
+            'excluded_message_prefixes' => '!   ? !',
         ]);
         self::assertResponseRedirects('/app/serveurs/admin/configuration/progression');
         $stored = json_decode((string) $this->connection()->fetchOne('SELECT progression_settings FROM discord_servers WHERE discord_id = ?', ['admin']), true, 512, JSON_THROW_ON_ERROR);
         self::assertSame(['111111111111111111'], $stored['message_channel_ids']);
         self::assertSame(['222222222222222222'], $stored['voice_channel_ids']);
+        self::assertSame(['!', '?'], $stored['excluded_message_prefixes']);
     }
 
     public function testAdministratorCanCreateServerCatalogRows(): void

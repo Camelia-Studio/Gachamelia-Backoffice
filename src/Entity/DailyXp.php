@@ -30,6 +30,9 @@ class DailyXp
     #[ORM\Column(name: 'voice_xp', type: Types::BIGINT, options: ['default' => 0])]
     private int $voiceXp = 0;
 
+    #[ORM\Column(name: 'voice_minutes', type: Types::SMALLINT, options: ['default' => 0])]
+    private int $voiceMinutes = 0;
+
     public function __construct(
         #[ORM\ManyToOne(targetEntity: GachaUser::class)]
         #[ORM\JoinColumn(name: 'user_id', nullable: false, onDelete: 'CASCADE')]
@@ -71,7 +74,12 @@ class DailyXp
         return $this->voiceXp;
     }
 
-    public function add(string $source, int $amount): void
+    public function voiceMinutes(): int
+    {
+        return $this->voiceMinutes;
+    }
+
+    public function add(string $source, int $amount, int $voiceMinutes): void
     {
         if ($amount <= 0) {
             throw new \InvalidArgumentException('Invalid XP gain.');
@@ -82,5 +90,6 @@ class DailyXp
             'voice' => $this->voiceXp += $amount,
             default => throw new \InvalidArgumentException('invalid_xp_source'),
         };
+        $this->voiceMinutes += $voiceMinutes;
     }
 }

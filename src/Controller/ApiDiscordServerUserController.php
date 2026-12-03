@@ -13,6 +13,7 @@ use App\Entity\Rank;
 use App\Entity\Stat;
 use App\Entity\UserStat;
 use App\Progression\ProgressionService;
+use App\Progression\XpAwardContext;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\DBAL\LockMode;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -31,6 +32,11 @@ final class ApiDiscordServerUserController extends AbstractController
             || !\is_string($payload['channel_id'] ?? null) || !preg_match('/^[0-9]{1,32}$/D', $payload['channel_id'])) {
             return $this->json(['error' => 'invalid_payload'], Response::HTTP_BAD_REQUEST);
         }
+        $contextFields = array_intersect_key($payload, array_flip(['boosting', 'donor_tier', 'message_length', 'channel_message_count']));
+        $context = [] === $contextFields ? null : XpAwardContext::fromPayload($payload['source'], $contextFields);
+        if ([] !== $contextFields && !$context instanceof XpAwardContext) {
+            return $this->json(['error' => 'invalid_payload'], Response::HTTP_BAD_REQUEST);
+        }
         $server = $this->serverOr404($entityManager, $discordId);
         if (!$server instanceof DiscordServer) {
             return $this->json(['error' => 'server_not_found'], Response::HTTP_NOT_FOUND);
@@ -41,15 +47,19 @@ final class ApiDiscordServerUserController extends AbstractController
 
         $entityManager->beginTransaction();
         try {
-            $user = $this->userOr404($entityManager, $server, $userDiscordId);
+            $user = $entityManager->getRepository(GachaUser::class)->createQueryBuilder('player')
+                ->where('player.server = :server AND player.discordId = :discordId')
+                ->setParameter('server', $server)
+                ->setParameter('discordId', $userDiscordId)
+                ->getQuery()
+                ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+                ->getOneOrNullResult();
             if (!$user instanceof GachaUser) {
                 $entityManager->rollback();
 
                 return $this->json(['error' => 'user_not_found'], Response::HTTP_NOT_FOUND);
             }
-            $entityManager->lock($user, LockMode::PESSIMISTIC_WRITE);
-            $entityManager->refresh($user);
-            $result = $progression->grant($user, $payload['source'], $payload['channel_id']);
+            $result = $progression->grant($user, $payload['source'], $payload['channel_id'], $context);
             $entityManager->flush();
             $entityManager->commit();
 

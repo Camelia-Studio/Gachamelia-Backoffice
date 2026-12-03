@@ -256,17 +256,14 @@ final class BackofficeController extends AbstractController
         for ($i = 0; $i < 4; ++$i) {
             $quarters[] = $this->positiveProgressionInt($request->request->all('quarter_percentages')[$i] ?? null);
         }
-        $settings = [
+        $settings = array_replace($server->progressionSettings(), [
             'rank_ids' => $rankIds,
             'thresholds' => $thresholds,
             'quarter_percentages' => $quarters,
             'constellation_threshold' => $this->positiveProgressionInt($request->request->get('constellation_threshold')),
             'message_xp' => $this->positiveProgressionInt($request->request->get('message_xp')),
             'voice_xp' => $this->positiveProgressionInt($request->request->get('voice_xp')),
-            'voice_interval_minutes' => $this->positiveProgressionInt($request->request->get('voice_interval_minutes')),
-            'message_channel_ids' => $server->progressionSettings()['message_channel_ids'],
-            'voice_channel_ids' => $server->progressionSettings()['voice_channel_ids'],
-        ];
+        ]);
         try {
             $server->updateProgressionSettings($settings);
             $entityManager->flush();
@@ -307,12 +304,16 @@ final class BackofficeController extends AbstractController
             }
             $settings[$key] = array_values(array_unique([...$selected, ...$manualIds]));
         }
+        if ($request->request->has('excluded_message_prefixes')) {
+            $prefixes = $request->request->getString('excluded_message_prefixes');
+            $settings['excluded_message_prefixes'] = preg_split('/\s+/u', trim($prefixes), -1, PREG_SPLIT_NO_EMPTY);
+        }
         try {
             $server->updateProgressionSettings($settings);
             $entityManager->flush();
-            $this->addFlash('success', 'Salons autorisés pour l’XP enregistrés.');
+            $this->addFlash('success', 'Salons autorisés et exclusions XP enregistrés.');
         } catch (\InvalidArgumentException) {
-            $this->addFlash('error', 'La liste des salons contient un identifiant invalide.');
+            $this->addFlash('error', 'Les salons ou les préfixes de commandes sont invalides.');
         }
 
         return $this->redirectToRoute('app_server_configuration_section', ['guildId' => $guildId, 'section' => 'progression']);
