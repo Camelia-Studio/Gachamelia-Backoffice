@@ -15,7 +15,7 @@ final class XpAwardContextTest extends TestCase
     {
         $context = XpAwardContext::fromPayload('message', [
             'boosting' => false,
-            'donor_tier' => 0,
+            'role_ids' => [],
             'message_length' => $length,
             'channel_message_count' => $count,
         ]);
@@ -34,22 +34,26 @@ final class XpAwardContextTest extends TestCase
         yield 'last reciprocal and floor' => [285, 286, 70];
     }
 
-    #[DataProvider('provideVoiceBaseAndDonorBoostCases')]
-    public function testVoiceBaseAndDonorBoost(int $tier, bool $boosting, int $expected): void
+    /** @param list<string> $roleIds */
+    #[DataProvider('provideVoiceBaseAndRoleBonusCases')]
+    public function testVoiceBaseAndRoleBonus(array $roleIds, bool $boosting, int $expected): void
     {
-        $context = XpAwardContext::fromPayload('voice', ['boosting' => $boosting, 'donor_tier' => $tier]);
+        $context = XpAwardContext::fromPayload('voice', ['boosting' => $boosting, 'role_ids' => $roleIds]);
         self::assertNotNull($context);
-        self::assertSame($expected, $context->gain(15));
+        self::assertSame($expected, $context->gain(15, [
+            ['role_id' => '101', 'bonus_cents' => 25],
+            ['role_id' => '102', 'bonus_cents' => 275],
+        ]));
     }
 
-    /** @return iterable<string, array{int, bool, int}> */
-    public static function provideVoiceBaseAndDonorBoostCases(): iterable
+    /** @return iterable<string, array{list<string>, bool, int}> */
+    public static function provideVoiceBaseAndRoleBonusCases(): iterable
     {
-        yield 'no bonus' => [0, false, 15];
-        yield 'boost only' => [0, true, 38];
-        yield 'potionnier' => [1, false, 32];
-        yield 'pixel artiste' => [2, false, 33];
-        yield 'joueur engagé' => [3, false, 38];
-        yield 'gardien de la sagesse plus boost' => [4, true, 68];
+        yield 'no bonus' => [[], false, 15];
+        yield 'boost only' => [[], true, 38];
+        yield 'small custom bonus' => [['101'], false, 19];
+        yield 'large custom bonus' => [['102'], false, 56];
+        yield 'highest matching bonus plus boost' => [['101', '102'], true, 79];
+        yield 'unconfigured role' => [['103'], false, 15];
     }
 }

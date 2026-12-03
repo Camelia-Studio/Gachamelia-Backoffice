@@ -54,7 +54,7 @@ final readonly class ProgressionService
         }
 
         $base = 'message' === $source ? $settings['message_xp'] : $settings['voice_xp'];
-        $gain = $context?->gain($base) ?? $base;
+        $gain = $context?->gain($base, $settings['role_xp_bonuses']) ?? $base;
         $user->addProgressionXp($gain);
         $dailyXp->add($source, $gain, $voiceMinutes);
 

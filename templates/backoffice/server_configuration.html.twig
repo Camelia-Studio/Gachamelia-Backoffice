@@ -251,6 +251,57 @@
                                     <div class="bo-progression-actions"><button type="submit" class="bo-btn bo-btn--ink">Enregistrer les salons et exclusions</button></div>
                                 </form>
                             </section>
+                            <section class="bo-panel bo-panel--padded bo-progression" aria-labelledby="bonus-roles">
+                                {% set role_bonuses = catalog.progression.role_xp_bonuses %}
+                                {% set configured_role_ids = role_bonuses|map(rule => rule.role_id) %}
+                                {% set available_bonus_roles = discord_resources.roles|filter(role => role.id not in configured_role_ids) %}
+                                {% set bonus_action = path('app_server_progression_role_bonus_update', { guildId: guild.id }) %}
+                                <div class="bo-progression-intro">
+                                    <h2 id="bonus-roles" class="bo-card-heading">Bonus d’XP par rôle Discord</h2>
+                                    <p class="bo-page-lead">Le montant s’ajoute au coefficient d’XP. Si un membre cumule plusieurs rôles, seul le bonus de rôle le plus élevé s’ajoute au bonus Nitro.</p>
+                                </div>
+                                {% if role_bonuses is not empty %}
+                                    <div class="bo-progression-steps">
+                                        {% for rule in role_bonuses %}
+                                            {% set role_label = discord_resource_labels.roles[rule.role_id] ?? ('Rôle Discord ' ~ rule.role_id) %}
+                                            <form method="post" action="{{ bonus_action }}" class="bo-progression-step">
+                                                <input type="hidden" name="_token" value="{{ csrf_token('backoffice') }}">
+                                                <input type="hidden" name="role_id" value="{{ rule.role_id }}">
+                                                <label class="bo-field">Bonus pour {{ role_label }}
+                                                    <input name="bonus" class="bo-input" inputmode="decimal" value="{{ (rule.bonus_cents / 100)|number_format(2, ',', '') }}" required>
+                                                </label>
+                                                <div class="bo-progression-actions bo-role-bonus-actions">
+                                                    <button type="submit" class="bo-btn bo-btn--ink" aria-label="Enregistrer le bonus de {{ role_label }}">Enregistrer</button>
+                                                    <button type="submit" name="action" value="remove" class="bo-btn bo-btn--danger" aria-label="Supprimer le bonus de {{ role_label }}" formnovalidate>Supprimer</button>
+                                                </div>
+                                            </form>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                                {% if available_bonus_roles is not empty or discord_resources.roles is empty %}
+                                    <form method="post" action="{{ bonus_action }}" class="bo-progression-form">
+                                        <input type="hidden" name="_token" value="{{ csrf_token('backoffice') }}">
+                                        <div class="bo-progression-grid">
+                                            <label class="bo-field">Rôle Discord
+                                                {% if discord_resources.roles is not empty %}
+                                                    <select name="role_id" class="bo-input" required>
+                                                        <option value="">Choisir un rôle</option>
+                                                        {% for role in available_bonus_roles %}
+                                                            <option value="{{ role.id }}">{{ role.label }}</option>
+                                                        {% endfor %}
+                                                    </select>
+                                                {% else %}
+                                                    <input name="role_id" class="bo-input" inputmode="numeric" placeholder="Identifiant du rôle Discord" required>
+                                                {% endif %}
+                                            </label>
+                                            <label class="bo-field">Bonus à ajouter
+                                                <input name="bonus" class="bo-input" inputmode="decimal" placeholder="0,75" required>
+                                            </label>
+                                        </div>
+                                        <div class="bo-progression-actions"><button type="submit" class="bo-btn bo-btn--ink">Ajouter le bonus</button></div>
+                                    </form>
+                                {% endif %}
+                            </section>
                             <section class="bo-panel bo-panel--padded bo-progression">
                                 <div class="bo-progression-intro">
                                     <h2 class="bo-card-heading">Paliers et gains d’XP</h2>

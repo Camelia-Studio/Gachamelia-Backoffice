@@ -532,9 +532,24 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
                         'cdn_url' => null,
                     ],
                 ]],
-                'progression' => \App\Progression\ProgressionSettings::DEFAULTS,
+                'progression' => array_diff_key(\App\Progression\ProgressionSettings::DEFAULTS, [
+                    'excluded_message_prefixes' => true,
+                    'role_xp_bonuses' => true,
+                ]),
             ],
         ], $responsePayload);
+
+        $this->connection()->update('discord_servers', ['progression_settings' => json_encode([
+            'excluded_message_prefixes' => ['!'],
+            'role_xp_bonuses' => [['role_id' => '333', 'bonus_cents' => 275]],
+        ], JSON_THROW_ON_ERROR)], ['id' => $serverId]);
+        $client->request('GET', '/api/discord-servers/123456789/catalogue?message_xp_filters=1', server: [
+            'HTTP_AUTHORIZATION' => 'Bearer '.$this->requestAccessToken($client),
+        ]);
+        self::assertResponseIsSuccessful();
+        $progression = $this->jsonPayload($client)['catalogue']['progression'];
+        self::assertSame(['!'], $progression['excluded_message_prefixes']);
+        self::assertArrayNotHasKey('role_xp_bonuses', $progression);
 
         $client->request('GET', '/api/discord-servers/000000000/catalogue', server: [
             'HTTP_AUTHORIZATION' => 'Bearer '.$this->requestAccessToken($client),
@@ -895,6 +910,10 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
             'voice_interval_minutes' => 5,
             'message_channel_ids' => ['111'],
             'voice_channel_ids' => ['222'],
+            'role_xp_bonuses' => [
+                ['role_id' => '333', 'bonus_cents' => 275],
+                ['role_id' => '444', 'bonus_cents' => 25],
+            ],
         ], JSON_THROW_ON_ERROR)], ['id' => $catalogue['server_id']]);
 
         $token = $this->requestAccessToken($client);
@@ -944,15 +963,17 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
         self::assertSame([$catalogue['server_id'], 7, 15, 5], $daily());
         $this->connection()->update('user_daily_xp', ['voice_minutes' => 175], ['user_id' => $userId]);
 
-        $voice = ['source' => 'voice', 'channel_id' => '222', 'boosting' => true, 'donor_tier' => 4];
-        self::assertSame(68, $awardXp($voice)['progression']['gain']);
+        $voice = ['source' => 'voice', 'channel_id' => '222', 'boosting' => true, 'role_ids' => ['444', '333']];
+        self::assertSame(79, $awardXp($voice)['progression']['gain']);
         self::assertSame(0, $awardXp($voice)['progression']['gain']);
 
-        $message = ['source' => 'message', 'channel_id' => '111', 'boosting' => true, 'donor_tier' => 2];
+        $message = ['source' => 'message', 'channel_id' => '111', 'boosting' => true];
         $awardXp($message + ['message_length' => 0, 'channel_message_count' => 100]);
         self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
-        self::assertSame(33, $awardXp($message + ['message_length' => 100, 'channel_message_count' => 100])['progression']['gain']);
-        self::assertSame([$catalogue['server_id'], 40, 83, 180], $daily());
+        $awardXp($message + ['message_length' => 100, 'channel_message_count' => 100, 'role_ids' => ['Nom du rôle']]);
+        self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
+        self::assertSame(26, $awardXp($message + ['message_length' => 100, 'channel_message_count' => 100, 'role_ids' => ['444']])['progression']['gain']);
+        self::assertSame([$catalogue['server_id'], 33, 94, 180], $daily());
 
         // Renommer puis supprimer le rang ne doit ni bloquer la suppression ni effacer l'historique.
         $this->connection()->update('ranks', ['name' => 'Renommé'], ['id' => $rankIds[1]]);

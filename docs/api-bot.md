@@ -293,6 +293,8 @@ GET /api/discord-servers/{discordId}/catalogue
 Authorization: Bearer <access_token>
 ```
 
+Le bot ajoute `?message_xp_filters=1` pour recevoir les préfixes de commandes exclus dans `catalogue.progression.excluded_message_prefixes`.
+
 Réponse :
 
 ```json
@@ -536,13 +538,15 @@ Content-Type: application/json
   "message_length": 100,
   "channel_message_count": 120,
   "boosting": true,
-  "donor_tier": 2
+  "role_ids": ["234567891", "345678912"]
 }
 ```
 
-Le bot vérifie l’éligibilité Discord. Il envoie la longueur en points de code Unicode après suppression des espaces aux extrémités, ainsi que le nombre de messages précédents dans les 168 dernières heures. Le nombre peut être plafonné à 286, où le coefficient atteint son minimum. Le niveau Tipeee vaut de 0 à 4 et correspond au rôle le plus élevé détenu.
+Le bot vérifie l’éligibilité Discord. Il envoie la longueur en points de code Unicode après suppression des espaces aux extrémités, ainsi que le nombre de messages précédents dans les 168 dernières heures. Le nombre peut être plafonné à 286, où le coefficient atteint son minimum.
 
-Pour une période vocale, envoyer `source: "voice"` avec le salon, le statut de boost et le niveau Tipeee. Le serveur comptabilise cinq minutes par gain dans le jour en cours, selon le fuseau Europe/Paris. Après 180 minutes, la route répond avec `progression.gain: 0` et les totaux du joueur. Les gains vocaux antérieurs à la migration restent dans le journal XP. Les minutes sont enregistrées à partir de la migration.
+`role_ids` contient les identifiants des rôles Discord du membre sur ce serveur. L’API retient le montant le plus élevé parmi les rôles associés à un bonus dans le backoffice, puis ajoute +1,5 si le membre booste le serveur.
+
+Pour une période vocale, envoyer `source: "voice"` avec le salon, le statut de boost et les identifiants de rôle. Le serveur comptabilise cinq minutes par gain dans le jour en cours, selon le fuseau Europe/Paris. Après 180 minutes, la route répond avec `progression.gain: 0` et les totaux du joueur. Les gains vocaux antérieurs à la migration restent dans le journal XP. Les minutes sont enregistrées à partir de la migration.
 
 La réponse contient `progression` (`gain`, `rank_ups`, `new_constellations`, `quarter`) et `user`. Pendant la mise à jour des deux services, les requêtes historiques qui envoient uniquement `source` et `channel_id` conservent les gains de base.
 

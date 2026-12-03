@@ -6,11 +6,10 @@ namespace App\Progression;
 
 final readonly class XpAwardContext
 {
-    private const array DONOR_COEFFICIENTS = [0, 110, 120, 150, 200];
-
+    /** @param list<string> $roleIds */
     private function __construct(
         private bool $boosting,
-        private int $donorTier,
+        private array $roleIds,
         private ?int $messageLength,
         private ?int $channelMessageCount,
     ) {
@@ -20,11 +19,16 @@ final readonly class XpAwardContext
     public static function fromPayload(string $source, array $payload): ?self
     {
         $boosting = $payload['boosting'] ?? null;
-        $donorTier = $payload['donor_tier'] ?? null;
+        $roleIds = $payload['role_ids'] ?? [];
         $length = $payload['message_length'] ?? null;
         $count = $payload['channel_message_count'] ?? null;
-        if (!\is_bool($boosting) || !\is_int($donorTier) || !isset(self::DONOR_COEFFICIENTS[$donorTier])) {
+        if (!\is_bool($boosting) || !\is_array($roleIds) || !array_is_list($roleIds)) {
             return null;
+        }
+        foreach ($roleIds as $roleId) {
+            if (!\is_string($roleId) || !preg_match('/^[0-9]{1,32}$/D', $roleId)) {
+                return null;
+            }
         }
         if ('message' === $source) {
             if (!\is_int($length) || $length < 1 || !\is_int($count) || $count < 0) {
@@ -34,15 +38,22 @@ final readonly class XpAwardContext
             return null;
         }
 
-        return new self($boosting, $donorTier, $length, $count);
+        return new self($boosting, $roleIds, $length, $count);
     }
 
-    public function gain(int $base): int
+    /** @param list<array{role_id: string, bonus_cents: int}> $roleBonuses */
+    public function gain(int $base, array $roleBonuses = []): int
     {
         $coefficient = (null === $this->messageLength || null === $this->channelMessageCount)
             ? 100
             : $this->weight($this->messageLength) + $this->weight($this->channelMessageCount);
-        $coefficient += ($this->boosting ? 150 : 0) + self::DONOR_COEFFICIENTS[$this->donorTier];
+        $roleBonus = 0;
+        foreach ($roleBonuses as $rule) {
+            if (\in_array($rule['role_id'], $this->roleIds, true)) {
+                $roleBonus = max($roleBonus, $rule['bonus_cents']);
+            }
+        }
+        $coefficient += ($this->boosting ? 150 : 0) + $roleBonus;
 
         $whole = intdiv($base, 100);
         $remainder = intdiv(($base % 100) * $coefficient + 50, 100);

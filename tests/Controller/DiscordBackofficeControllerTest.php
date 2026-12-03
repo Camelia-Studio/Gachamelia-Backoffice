@@ -680,6 +680,51 @@ final class DiscordBackofficeControllerTest extends WebTestCase
         self::assertSame(['!', '?'], $stored['excluded_message_prefixes']);
     }
 
+    public function testAdministratorCanConfigureAnyDiscordRolesAndBonusAmounts(): void
+    {
+        $client = self::createClient();
+        $client->disableReboot();
+        $this->resetDatabase();
+        $this->seedPersistentBackofficeAccess($client);
+        $roleId = '333333333333333333';
+        self::getContainer()->set(DiscordGuildResourcesProviderInterface::class, new FakeDiscordGuildResourcesProvider([], [
+            ['id' => $roleId, 'name' => 'Club des mécènes', 'label' => '@Club des mécènes', 'position' => 5, 'managed' => true],
+        ]));
+
+        $page = '/app/serveurs/admin/configuration/progression';
+        $route = '/app/serveurs/admin/progression/bonus';
+        $client->request('GET', $page);
+        self::assertSelectorTextContains('#bonus-roles', 'Bonus d’XP par rôle Discord');
+        self::assertSelectorExists(\sprintf('select[name="role_id"] option[value="%s"]', $roleId));
+
+        $this->post($client, $route, ['role_id' => $roleId, 'bonus' => '0,25']);
+        self::assertResponseRedirects($page.'#bonus-roles');
+        $client->followRedirect();
+        self::assertSelectorExists('input[name="bonus"][value="0,25"]');
+        self::assertSelectorTextContains('section[aria-labelledby="bonus-roles"] .bo-progression-step label', 'Bonus pour @Club des mécènes');
+
+        $this->post($client, $route, ['role_id' => $roleId, 'bonus' => '3.50']);
+        $this->post($client, $route, ['role_id' => $roleId, 'bonus' => '3,555']);
+        foreach (['444', '555', '666', '777'] as $extraRole) {
+            $this->post($client, $route, ['role_id' => $extraRole, 'bonus' => '0,50']);
+            self::assertResponseRedirects($page.'#bonus-roles');
+        }
+
+        $this->post($client, '/app/serveurs/admin/progression/salons', ['excluded_message_prefixes' => '!']);
+        $stored = fn (): array => json_decode((string) $this->connection()->fetchOne(
+            'SELECT progression_settings FROM discord_servers WHERE discord_id = ?',
+            ['admin'],
+        ), true, 512, JSON_THROW_ON_ERROR);
+        self::assertCount(5, $stored()['role_xp_bonuses']);
+        self::assertSame(350, array_column($stored()['role_xp_bonuses'], 'bonus_cents', 'role_id')[$roleId]);
+        self::assertSame(['!'], $stored()['excluded_message_prefixes']);
+
+        $this->post($client, $route, ['role_id' => $roleId, 'action' => 'remove']);
+        self::assertResponseRedirects($page.'#bonus-roles');
+        self::assertCount(4, $stored()['role_xp_bonuses']);
+        self::assertNotContains($roleId, array_column($stored()['role_xp_bonuses'], 'role_id'));
+    }
+
     public function testAdministratorCanCreateServerCatalogRows(): void
     {
         $client = self::createClient();

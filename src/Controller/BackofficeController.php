@@ -19,6 +19,8 @@ use App\Entity\Rank;
 use App\Entity\RoleStat;
 use App\Entity\Stat;
 use App\Entity\WelcomeMessage;
+use App\Progression\ProgressionSettings;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -256,17 +258,16 @@ final class BackofficeController extends AbstractController
         for ($i = 0; $i < 4; ++$i) {
             $quarters[] = $this->positiveProgressionInt($request->request->all('quarter_percentages')[$i] ?? null);
         }
-        $settings = array_replace($server->progressionSettings(), [
+        $settings = [
             'rank_ids' => $rankIds,
             'thresholds' => $thresholds,
             'quarter_percentages' => $quarters,
             'constellation_threshold' => $this->positiveProgressionInt($request->request->get('constellation_threshold')),
             'message_xp' => $this->positiveProgressionInt($request->request->get('message_xp')),
             'voice_xp' => $this->positiveProgressionInt($request->request->get('voice_xp')),
-        ]);
+        ];
         try {
-            $server->updateProgressionSettings($settings);
-            $entityManager->flush();
+            $this->updateServerProgression($entityManager, $server, static fn (array $current): array => array_replace($current, $settings));
             $this->addFlash('success', 'Progression enregistrée pour ce serveur.');
         } catch (\InvalidArgumentException) {
             $this->addFlash('error', 'Les rangs doivent être distincts et les valeurs d’XP positives.');
@@ -284,7 +285,7 @@ final class BackofficeController extends AbstractController
         EntityManagerInterface $entityManager,
     ): Response {
         $server = $this->manageableServerOr404($guildId, $backofficeSession, $backofficeAccess, $entityManager);
-        $settings = $server->progressionSettings();
+        $settings = [];
         foreach (['message_channel_ids', 'voice_channel_ids'] as $key) {
             $selected = $request->request->all($key);
             foreach ($selected as $id) {
@@ -309,14 +310,75 @@ final class BackofficeController extends AbstractController
             $settings['excluded_message_prefixes'] = preg_split('/\s+/u', trim($prefixes), -1, PREG_SPLIT_NO_EMPTY);
         }
         try {
-            $server->updateProgressionSettings($settings);
-            $entityManager->flush();
+            $this->updateServerProgression($entityManager, $server, static fn (array $current): array => array_replace($current, $settings));
             $this->addFlash('success', 'Salons autorisés et exclusions XP enregistrés.');
         } catch (\InvalidArgumentException) {
             $this->addFlash('error', 'Les salons ou les préfixes de commandes sont invalides.');
         }
 
         return $this->redirectToRoute('app_server_configuration_section', ['guildId' => $guildId, 'section' => 'progression']);
+    }
+
+    #[Route('/app/serveurs/{guildId}/progression/bonus', name: 'app_server_progression_role_bonus_update', methods: ['POST'])]
+    public function updateRoleXpBonus(
+        string $guildId,
+        Request $request,
+        BackofficeSession $backofficeSession,
+        BackofficeAccess $backofficeAccess,
+        EntityManagerInterface $entityManager,
+    ): Response {
+        $server = $this->manageableServerOr404($guildId, $backofficeSession, $backofficeAccess, $entityManager);
+        $roleId = $this->optionalRequestString($request, 'role_id');
+        $remove = 'remove' === $request->request->getString('action');
+        $bonus = $remove ? null : $this->roleBonusCents($this->optionalRequestString($request, 'bonus'));
+
+        if (null === $roleId || !preg_match('/^[0-9]{1,32}$/D', $roleId)) {
+            $this->addFlash('error', 'Choisis un rôle Discord ou saisis son identifiant.');
+        } elseif (!$remove && null === $bonus) {
+            $this->addFlash('error', 'Saisis un bonus positif ou nul avec deux décimales au maximum.');
+        } else {
+            $this->updateServerProgression($entityManager, $server, static function (array $settings) use ($roleId, $bonus): array {
+                $bonuses = array_column($settings['role_xp_bonuses'], 'bonus_cents', 'role_id');
+                if (null === $bonus) {
+                    unset($bonuses[$roleId]);
+                } else {
+                    $bonuses[$roleId] = $bonus;
+                }
+
+                $settings['role_xp_bonuses'] = [];
+                foreach ($bonuses as $id => $cents) {
+                    $settings['role_xp_bonuses'][] = ['role_id' => (string) $id, 'bonus_cents' => $cents];
+                }
+
+                return $settings;
+            });
+            $this->addFlash('success', $remove ? 'Bonus de rôle supprimé.' : 'Bonus de rôle enregistré.');
+        }
+
+        return $this->redirectToRoute('app_server_configuration_section', ['guildId' => $guildId, 'section' => 'progression', '_fragment' => 'bonus-roles']);
+    }
+
+    /** @param callable(array<string, mixed>): array<string, mixed> $change */
+    private function updateServerProgression(EntityManagerInterface $entityManager, DiscordServer $server, callable $change): void
+    {
+        $entityManager->getConnection()->transactional(static function () use ($entityManager, $server, $change): void {
+            $entityManager->refresh($server, LockMode::PESSIMISTIC_WRITE);
+            $server->updateProgressionSettings($change($server->progressionSettings()));
+            $entityManager->flush();
+        });
+    }
+
+    private function roleBonusCents(?string $value): ?int
+    {
+        if (null === $value || 1 !== preg_match('/^\+?([0-9]+)(?:[,.]([0-9]{1,2}))?$/D', $value, $parts)) {
+            return null;
+        }
+        $digits = ltrim($parts[1].str_pad($parts[2] ?? '', 2, '0'), '0');
+        $cents = filter_var('' === $digits ? '0' : $digits, FILTER_VALIDATE_INT, [
+            'options' => ['max_range' => ProgressionSettings::MAX_ROLE_BONUS_CENTS],
+        ]);
+
+        return false === $cents ? null : $cents;
     }
 
     private function positiveProgressionInt(mixed $raw): ?int
