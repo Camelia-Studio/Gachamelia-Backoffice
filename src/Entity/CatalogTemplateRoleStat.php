@@ -16,12 +16,12 @@ class CatalogTemplateRoleStat
 
     #[ORM\Id]
     #[ORM\ManyToOne(targetEntity: CatalogTemplateRole::class)]
-    #[ORM\JoinColumn(name: 'role_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'role_id', onDelete: 'CASCADE')]
     private CatalogTemplateRole $role;
 
     #[ORM\Id]
     #[ORM\ManyToOne(targetEntity: CatalogTemplateStat::class)]
-    #[ORM\JoinColumn(name: 'stat_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'stat_id', onDelete: 'CASCADE')]
     private CatalogTemplateStat $stat;
 
     public function __construct(CatalogTemplateRole $role, CatalogTemplateStat $stat, #[ORM\Column]

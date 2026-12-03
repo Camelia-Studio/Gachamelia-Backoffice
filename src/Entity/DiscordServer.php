@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace App\Entity;
 
+use App\Progression\ProgressionSettings;
+use Doctrine\DBAL\Schema\DefaultExpression\CurrentTimestamp;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
-use App\Progression\ProgressionSettings;
 
 #[ORM\Entity]
 #[ORM\Table(name: 'discord_servers')]
@@ -34,7 +35,7 @@ class DiscordServer
     #[ORM\Column(options: ['default' => true])]
     private bool $active = true;
 
-    #[ORM\Column(name: 'last_seen_at', type: Types::DATETIME_IMMUTABLE, options: ['default' => 'CURRENT_TIMESTAMP'])]
+    #[ORM\Column(name: 'last_seen_at', type: Types::DATETIME_IMMUTABLE, options: ['default' => new CurrentTimestamp()])]
     private \DateTimeImmutable $lastSeenAt;
 
     #[ORM\Column(name: 'inactive_at', type: Types::DATETIME_IMMUTABLE, nullable: true)]

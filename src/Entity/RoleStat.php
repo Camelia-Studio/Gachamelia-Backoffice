@@ -16,12 +16,12 @@ class RoleStat
 
     #[ORM\Id]
     #[ORM\ManyToOne(targetEntity: CharacterRole::class)]
-    #[ORM\JoinColumn(name: 'role_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'role_id', onDelete: 'CASCADE')]
     private CharacterRole $role;
 
     #[ORM\Id]
     #[ORM\ManyToOne(targetEntity: Stat::class)]
-    #[ORM\JoinColumn(name: 'stat_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'stat_id', onDelete: 'CASCADE')]
     private Stat $stat;
 
     public function __construct(CharacterRole $role, Stat $stat, #[ORM\Column]

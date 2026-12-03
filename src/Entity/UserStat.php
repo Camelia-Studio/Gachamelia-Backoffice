@@ -16,12 +16,12 @@ class UserStat
 
     #[ORM\Id]
     #[ORM\ManyToOne(targetEntity: GachaUser::class)]
-    #[ORM\JoinColumn(name: 'user_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'user_id', onDelete: 'CASCADE')]
     private GachaUser $user;
 
     #[ORM\Id]
     #[ORM\ManyToOne(targetEntity: Stat::class)]
-    #[ORM\JoinColumn(name: 'stat_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'stat_id', onDelete: 'CASCADE')]
     private Stat $stat;
 
     public function __construct(GachaUser $user, Stat $stat, #[ORM\Column(options: ['default' => 0])]

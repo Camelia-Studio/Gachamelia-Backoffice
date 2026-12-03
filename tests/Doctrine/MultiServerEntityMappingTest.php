@@ -238,12 +238,10 @@ final class MultiServerEntityMappingTest extends KernelTestCase
     {
         $uniqueConstraints = $metadata->table['uniqueConstraints'] ?? [];
 
-        foreach ($uniqueConstraints as $uniqueConstraint) {
-            if (($uniqueConstraint['columns'] ?? []) === $columns) {
-                return;
-            }
-        }
-
-        self::fail(\sprintf('Missing unique columns %s on %s.', implode(', ', $columns), $metadata->getTableName()));
+        self::assertContains(
+            $columns,
+            array_column($uniqueConstraints, 'columns'),
+            \sprintf('Missing unique columns %s on %s.', implode(', ', $columns), $metadata->getTableName()),
+        );
     }
 }
