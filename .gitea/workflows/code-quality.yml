@@ -9,4 +9,4 @@ jobs:
     quality:
         uses: camelia-studio/ci-common/.gitea/workflows/php-quality.yml@v1.0.1
         with:
-            php_version: '8.3'
+            php_version: '8.5'

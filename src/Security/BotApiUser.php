@@ -29,8 +29,4 @@ final readonly class BotApiUser implements UserInterface
     {
         return array_values(array_unique([...$this->roles, 'ROLE_BOT']));
     }
-
-    public function eraseCredentials(): void
-    {
-    }
 }

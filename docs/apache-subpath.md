@@ -98,4 +98,5 @@ Dans ce mode, le `.htaccess` à la racine envoie les assets existants vers
 - Apache 2.4 ou plus récent.
 - `mod_rewrite` activé.
 - `AllowOverride All` ou règles équivalentes dans la configuration Apache.
-- Le handler PHP/FPM configuré par le vhost ou la configuration globale Apache.
+- PHP 8.5 ou supérieur pour le handler PHP/FPM, avec `ctype`, `iconv` et `pdo_mysql`.
+- L'extension `intl` est recommandée par Symfony.

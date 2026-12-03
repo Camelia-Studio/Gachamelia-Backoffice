@@ -16,12 +16,12 @@ class UserElement
 
     #[ORM\Id]
     #[ORM\ManyToOne(targetEntity: GachaUser::class, inversedBy: 'elements')]
-    #[ORM\JoinColumn(name: 'user_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'user_id', onDelete: 'CASCADE')]
     private GachaUser $user;
 
     #[ORM\Id]
     #[ORM\ManyToOne(targetEntity: Element::class)]
-    #[ORM\JoinColumn(name: 'element_id', nullable: false, onDelete: 'CASCADE')]
+    #[ORM\JoinColumn(name: 'element_id', onDelete: 'CASCADE')]
     private Element $element;
 
     public function __construct(GachaUser $user, Element $element)

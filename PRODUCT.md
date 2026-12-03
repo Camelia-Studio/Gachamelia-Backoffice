@@ -23,7 +23,7 @@ Le contenu existant décrit un bot gacha communautaire qui transforme les arriv�
 - La vitrine publique est accessible à `/` ; le backoffice commence à `/app`.
 - L’utilisateur se connecte avec Discord, puis retrouve ses serveurs et leurs possibilités de configuration.
 - Les droits de configuration dépendent des permissions Discord ; la gestion des modèles de catalogue dépend de rôles globaux spécifiques.
-- L’application existante utilise Symfony 7.4, PHP >= 8.3, Twig et Doctrine.
+- L’application utilise Symfony 8.1, PHP 8.5 ou supérieur, Twig et Doctrine.
 - Les textes et les documents présents sont principalement en français.
 
 ## Capabilities and Constraints

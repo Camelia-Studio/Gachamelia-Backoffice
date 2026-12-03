@@ -46,12 +46,13 @@ final readonly class DiscordHttpGuildResourcesClient implements DiscordGuildReso
             ],
         ]);
 
+        http_clear_last_response_headers();
         $response = @file_get_contents($url, false, $context);
         if (false === $response) {
             throw new \RuntimeException('Discord API request failed.');
         }
 
-        $statusCode = $this->extractStatusCode($http_response_header);
+        $statusCode = $this->extractStatusCode(http_get_last_response_headers() ?? []);
         $payload = json_decode($response, true);
         if (!\is_array($payload)) {
             throw new \RuntimeException('Discord API returned an invalid JSON response.');

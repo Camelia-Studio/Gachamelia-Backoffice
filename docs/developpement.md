@@ -1,5 +1,7 @@
 # Développement et vérifications
 
+Le backoffice requiert PHP 8.5 ou supérieur et utilise Symfony 8.1.
+
 Le frontend utilise AssetMapper et des modules JavaScript/CSS natifs. Aucun build
 Node n'est requis. Les deux points d'entrée sont `app` (vitrine) et `backoffice`.
 
@@ -12,8 +14,8 @@ essais de l'issue #8. Les tests automatisés restent séparés dans la base `_te
 
 ## Environnement Docker local
 
-Dans l'installation `web-infra`, le projet est monté dans le conteneur
-`web-infra-httpd-1` sous `/app/gachamelia-backoffice`.
+Dans l'installation `web-infra`, utiliser une image Apache avec PHP 8.5 ou supérieur.
+Le projet est monté dans `web-infra-httpd-1` sous `/app/gachamelia-backoffice`.
 
 Le `.env` versionné est en `APP_ENV=prod`. Pour développer, mettre `APP_ENV=dev` et le
 `DEFAULT_URI` local dans `.env.local`.
