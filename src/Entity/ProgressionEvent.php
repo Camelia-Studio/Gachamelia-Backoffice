@@ -10,7 +10,8 @@ use Doctrine\ORM\Mapping as ORM;
 
 /**
  * Passage de palier d'un joueur : rang (valeurs = rang 1 à 5), quart de ☽ dans un rang
- * (valeurs = quarts 0 à 4) ou constellation (valeurs = nombre de constellations).
+ * (valeurs = quarts 0 à 4), constellation (valeurs = nombre de constellations) ou raccourci du staff
+ * vers le palier de son rang (valeurs = rang 0 à 5, 0 pour un membre hors progression).
  * Le rang associé est celui du palier `tier` (le nouveau rang pour un changement de rang).
  */
 #[ORM\Entity]

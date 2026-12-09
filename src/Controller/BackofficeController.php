@@ -241,12 +241,7 @@ final class BackofficeController extends AbstractController
 
                 return $this->redirectToRoute('app_server_configuration_section', ['guildId' => $guildId, 'section' => 'progression']);
             }
-            $rank = $this->rankForServerOr404($entityManager, $server, (int) $raw);
-            if ($rank->isStaff()) {
-                $this->addFlash('error', 'Un rang staff ne peut pas être un palier de progression.');
-
-                return $this->redirectToRoute('app_server_configuration_section', ['guildId' => $guildId, 'section' => 'progression']);
-            }
+            $this->rankForServerOr404($entityManager, $server, (int) $raw);
             $rankIds[] = (int) $raw;
         }
 

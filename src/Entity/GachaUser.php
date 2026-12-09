@@ -126,6 +126,13 @@ class GachaUser
         $this->updateRank($nextRank);
     }
 
+    /** Raccourci du staff : nouveau palier, progression remise à zéro dans ce palier. */
+    public function shortcutToRank(Rank $rank): void
+    {
+        $this->progressionXp = 0;
+        $this->updateRank($rank);
+    }
+
     public function addConstellation(int $threshold): void
     {
         if ($threshold <= 0 || $this->progressionXp < $threshold) {

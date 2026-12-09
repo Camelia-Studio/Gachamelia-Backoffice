@@ -791,6 +791,67 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
         self::assertSame(0, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM users_elements WHERE element_id = ?', [$catalogue['element_id']]));
     }
 
+    public function testStaffRankCanBeAProgressionTierAndIsAShortcut(): void
+    {
+        $client = self::createClient();
+        $this->resetDatabase();
+        $catalogue = $this->seedRuntimeCatalogue();
+        $rankIds = [$catalogue['rank_id'], $catalogue['staff_rank_id']];
+        for ($tier = 3; $tier <= 5; ++$tier) {
+            $this->connection()->insert('ranks', [
+                'server_id' => $catalogue['server_id'],
+                'discord_id' => 'rank-tier-'.$tier,
+                'name' => $tier.'★',
+                'percentage' => 0,
+                'bye_title' => null,
+                'is_staff' => 0,
+                'created_at' => '2026-07-06 10:00:00',
+                'updated_at' => '2026-07-06 10:00:00',
+            ]);
+            $rankIds[] = (int) $this->connection()->lastInsertId();
+        }
+        $this->connection()->update('discord_servers', ['progression_settings' => json_encode([
+            'rank_ids' => $rankIds,
+            'thresholds' => [10, 10, 100, 100],
+            'quarter_percentages' => [20, 40, 60, 80],
+            'constellation_threshold' => 1000,
+            'message_xp' => 7,
+            'voice_xp' => 15,
+            'voice_interval_minutes' => 5,
+            'message_channel_ids' => ['111'],
+            'voice_channel_ids' => ['222'],
+        ], JSON_THROW_ON_ERROR)], ['id' => $catalogue['server_id']]);
+
+        $token = $this->requestAccessToken($client);
+        $headers = ['HTTP_AUTHORIZATION' => 'Bearer '.$token, 'CONTENT_TYPE' => 'application/json'];
+        $ensureStaff = function () use ($client, $headers): array {
+            $client->request('PUT', '/api/discord-servers/123456789/users/42', server: $headers, content: '{"staff":true}');
+            self::assertResponseIsSuccessful();
+
+            return $this->jsonPayload($client)['user'];
+        };
+        $rankOf = fn (): int => (int) $this->connection()->fetchOne('SELECT rank_id FROM users WHERE discord_id = ?', ['42']);
+
+        $ensureStaff();
+        self::assertSame($catalogue['staff_rank_id'], $rankOf());
+        self::assertSame(
+            ['type' => 'staff_shortcut', 'previous_value' => 0, 'new_value' => 2],
+            $this->connection()->fetchAssociative('SELECT type, previous_value, new_value FROM progression_events'),
+        );
+
+        // Le membre staff gagne de l'XP et dépasse son palier.
+        foreach ([1, 2] as $message) {
+            $client->request('POST', '/api/discord-servers/123456789/users/42/xp', server: $headers, content: '{"source":"message","channel_id":"111"}');
+            self::assertResponseIsSuccessful();
+        }
+        self::assertSame($rankIds[2], $rankOf());
+
+        // La réconciliation au démarrage ne le fait pas redescendre.
+        $ensureStaff();
+        self::assertSame($rankIds[2], $rankOf());
+        self::assertSame(1, (int) $this->connection()->fetchOne("SELECT COUNT(*) FROM progression_events WHERE type = 'staff_shortcut'"));
+    }
+
     public function testEnsureWithTheSameElementsIsIdempotent(): void
     {
         $client = self::createClient();

@@ -26,6 +26,13 @@ final readonly class ProgressionRecordKeeper
     /** Fuseau du journal de progression, comme ProgressionService. */
     public const string TIMEZONE = 'Europe/Paris';
 
+    /** Événements du journal utiles au calcul des passages de palier. */
+    private const array PASSAGE_EVENT_TYPES = [
+        ProgressionEventType::Rank,
+        ProgressionEventType::Constellation,
+        ProgressionEventType::StaffShortcut,
+    ];
+
     public function __construct(
         private EntityManagerInterface $entityManager,
     ) {
@@ -66,7 +73,7 @@ final readonly class ProgressionRecordKeeper
         }
         $events = [];
         foreach ($this->entityManager->getRepository(ProgressionEvent::class)->findBy(
-            ['server' => $server, 'type' => [ProgressionEventType::Rank, ProgressionEventType::Constellation]],
+            ['server' => $server, 'type' => self::PASSAGE_EVENT_TYPES],
             ['id' => 'ASC'],
         ) as $event) {
             $events[spl_object_id($event->user())][] = $event;
@@ -184,6 +191,8 @@ final readonly class ProgressionRecordKeeper
                     1 === $event->newValue() ? 'rank:5' : 'constellation:'.($event->newValue() - 1),
                     ProgressionRecordCategory::constellationPassage($event->newValue()),
                 ],
+                // Le raccourci du staff fixe le départ du palier suivant sans compter comme un passage.
+                ProgressionEventType::StaffShortcut => ['rank:'.$event->newValue(), null, null],
                 ProgressionEventType::Quarter => [null, null, null],
             };
             if (null === $reached) {
@@ -266,7 +275,7 @@ final readonly class ProgressionRecordKeeper
     private function events(GachaUser $user): array
     {
         return array_values($this->entityManager->getRepository(ProgressionEvent::class)->findBy(
-            ['user' => $user, 'type' => [ProgressionEventType::Rank, ProgressionEventType::Constellation]],
+            ['user' => $user, 'type' => self::PASSAGE_EVENT_TYPES],
             ['id' => 'ASC'],
         ));
     }

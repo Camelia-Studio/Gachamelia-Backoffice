@@ -86,6 +86,39 @@ final readonly class ProgressionService
         return ['gain' => $gain, 'rank_ups' => $rankUps, 'new_constellations' => $newConstellations, 'quarter' => $quarter];
     }
 
+    /**
+     * Raccourci du staff : le membre monte directement au palier du rang staff s'il est en dessous,
+     * avec une progression remise à zéro dans ce palier. Il ne redescend jamais : un membre staff
+     * qui a dépassé ce palier le garde. Si le rang staff n'est pas un palier, il est attribué tel quel.
+     */
+    public function applyStaffShortcut(GachaUser $user, Rank $staffRank): void
+    {
+        $settings = ProgressionSettings::validate($user->server()->progressionSettings());
+        $staffIndex = null === $settings ? false : array_search((int) $staffRank->id(), $settings['rank_ids'], true);
+        if (false === $staffIndex) {
+            $user->updateRank($staffRank);
+
+            return;
+        }
+
+        $rank = $user->rank();
+        $index = $rank instanceof Rank ? array_search((int) $rank->id(), $settings['rank_ids'], true) : false;
+        if (false !== $index && $index >= $staffIndex) {
+            return;
+        }
+
+        $user->shortcutToRank($staffRank);
+        $this->entityManager->persist(new ProgressionEvent(
+            $user,
+            ProgressionEventType::StaffShortcut,
+            $staffIndex + 1,
+            $staffRank,
+            false === $index ? 0 : $index + 1,
+            $staffIndex + 1,
+            new \DateTimeImmutable('now', new \DateTimeZone($this->timezone)),
+        ));
+    }
+
     /** @param array{thresholds: list<int>, quarter_percentages: list<int>} $settings */
     public static function quarter(int $progressionXp, int $index, array $settings): int
     {
@@ -130,7 +163,7 @@ final readonly class ProgressionService
         $ranks = [];
         foreach ($ids as $id) {
             $rank = $this->entityManager->getRepository(Rank::class)->findOneBy(['server' => $server, 'id' => $id]);
-            if (!$rank instanceof Rank || $rank->isStaff()) {
+            if (!$rank instanceof Rank) {
                 throw new \DomainException('progression_rank_unavailable');
             }
             $ranks[] = $rank;

@@ -93,6 +93,12 @@ final class ProgressionRecordKeeperTest extends TestCase
         ], array_map(static fn (array $passage): int => $passage[0], $passages));
         self::assertSame('2026-12-03T00:10:00+01:00', $passages['rank_3_to_4'][1]->format(\DateTimeInterface::ATOM));
 
+        // Le raccourci du staff ne compte pas comme passage, mais fixe le départ du palier suivant.
+        self::assertSame(['rank_3_to_4' => 3600], array_map(static fn (array $passage): int => $passage[0], ProgressionRecordKeeper::passages([
+            $event(ProgressionEventType::StaffShortcut, 1, 3, '2026-12-01 01:00:00'),
+            $event(ProgressionEventType::Rank, 3, 4, '2026-12-01 02:00:00'),
+        ], $createdAt)));
+
         // Sans départ journalisé (rang posé à la main), le passage est ignoré.
         self::assertSame([], ProgressionRecordKeeper::passages([$event(ProgressionEventType::Rank, 3, 4, '2026-12-02 03:00:00')], $createdAt));
     }

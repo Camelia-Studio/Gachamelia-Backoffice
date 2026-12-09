@@ -28,6 +28,10 @@ use Symfony\Component\Routing\Attribute\Route;
 
 final class ApiDiscordServerUserController extends AbstractController
 {
+    public function __construct(private readonly ProgressionService $progression)
+    {
+    }
+
     #[Route('/api/discord-servers/{discordId}/users/{userDiscordId}/xp', name: 'api_discord_server_user_grant_xp', methods: ['POST'])]
     public function grantXp(string $discordId, string $userDiscordId, Request $request, EntityManagerInterface $entityManager, ProgressionService $progression, StatAllocator $statAllocator, ElementGranter $elementGranter, ProgressionRecordKeeper $records): JsonResponse
     {
@@ -313,7 +317,7 @@ final class ApiDiscordServerUserController extends AbstractController
             if (!$rank instanceof Rank) {
                 return $this->json(['error' => 'staff_rank_not_found'], Response::HTTP_CONFLICT);
             }
-            $user->updateRank($rank);
+            $this->progression->applyStaffShortcut($user, $rank);
         } elseif (\array_key_exists('rank_id', $payload)) {
             $rankId = $this->positiveInt($payload, 'rank_id');
             if (null === $rankId) {
