@@ -124,8 +124,13 @@ manquantes avec des choix par défaut pondérés.
 
 Ces pourcentages sont absolus : l’API tire sur une échelle fixe de 1 à 100 et
 ne normalise pas une somme incomplète. Le rang staff participe au tirage
-ordinaire, tout en restant attribué de force lorsque le payload contient
-`{"staff": true}`.
+ordinaire. Avec `{"staff": true}`, il est attribué comme un raccourci :
+
+- si le rang staff n’est pas un palier de progression, il remplace le rang du membre ;
+- s’il est un palier, le membre y monte seulement s’il est en dessous ou hors progression.
+  Sa progression repart de zéro dans ce palier, et le journal enregistre un événement
+  `staff_shortcut`, qui ne compte pas dans les hauts-faits de passage. Un membre staff
+  qui a dépassé ce palier le garde : la réconciliation au démarrage ne le fait jamais redescendre.
 
 ## Serveurs Discord
 

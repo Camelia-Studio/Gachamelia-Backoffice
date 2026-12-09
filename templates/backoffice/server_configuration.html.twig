@@ -307,8 +307,8 @@
                                     <h2 class="bo-card-heading">Paliers et gains d’XP</h2>
                                     <p class="bo-page-lead">Associez les rangs du catalogue aux étoiles, puis ajustez les seuils et les gains pour ce serveur.</p>
                                 </div>
-                                {% if catalog.ranks|filter(rank => not rank.is_staff)|length < 5 %}
-                                    <p class="bo-notice bo-notice--gold">Il faut cinq rangs non staff dans le catalogue pour configurer la progression.</p>
+                                {% if catalog.ranks|length < 5 %}
+                                    <p class="bo-notice bo-notice--gold">Il faut cinq rangs dans le catalogue pour configurer la progression.</p>
                                 {% endif %}
                                 <form method="post" action="{{ path('app_server_progression_update', { guildId: guild.id }) }}" class="bo-progression-form">
                                     <input type="hidden" name="_token" value="{{ csrf_token('backoffice') }}">
@@ -322,7 +322,7 @@
                                                     <select name="rank_ids[{{ i }}]" class="bo-input" required>
                                                         <option value="">Choisir un rang</option>
                                                         {% for rank in catalog.ranks %}
-                                                            {% if not rank.is_staff %}<option value="{{ rank.id }}" {% if catalog.progression.rank_ids[i] == rank.id %}selected{% endif %}>{{ rank.name }}</option>{% endif %}
+                                                            <option value="{{ rank.id }}" {% if catalog.progression.rank_ids[i] == rank.id %}selected{% endif %}>{{ rank.name }}{% if rank.is_staff %} (staff){% endif %}</option>
                                                         {% endfor %}
                                                     </select>
                                                 </label>
