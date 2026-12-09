@@ -3,6 +3,7 @@
 {% block title %}Fiche personnage - {{ guild.name }} - Gachamélia Backoffice{% endblock %}
 
 {% block navbar_actions %}
+    <a href="{{ path('app_progression_records', { guildId: guild.id }) }}" class="bo-btn bo-btn--outline">Hauts-faits</a>
     <a href="{{ path('app_dashboard') }}" class="bo-btn bo-btn--outline">Serveurs</a>
 {% endblock %}
 

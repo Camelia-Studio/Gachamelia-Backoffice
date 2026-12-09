@@ -14,7 +14,7 @@ use App\Entity\Rank;
 use App\Entity\RoleStat;
 use App\Entity\Stat;
 use App\Entity\WelcomeMessage;
-use App\Enum\ProgressionRecordCategory;
+use App\Progression\ProgressionRecordBoard;
 use App\Progression\ProgressionRecordKeeper;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
@@ -46,20 +46,15 @@ final class ApiDiscordServerController extends AbstractController
     }
 
     #[Route('/api/discord-servers/{discordId}/progression-records', name: 'api_discord_servers_progression_records', methods: ['GET'])]
-    public function progressionRecords(string $discordId, EntityManagerInterface $entityManager): JsonResponse
+    public function progressionRecords(string $discordId, EntityManagerInterface $entityManager, ProgressionRecordBoard $board): JsonResponse
     {
         $server = $entityManager->getRepository(DiscordServer::class)->findOneBy(['discordId' => $discordId]);
         if (!$server instanceof DiscordServer) {
             return $this->json(['error' => 'server_not_found'], Response::HTTP_NOT_FOUND);
         }
 
-        $byCategory = array_fill_keys(array_map(static fn (ProgressionRecordCategory $category): string => $category->value, ProgressionRecordCategory::cases()), []);
-        foreach ($entityManager->getRepository(ProgressionRecord::class)->findBy(['server' => $server]) as $record) {
-            $byCategory[$record->category()->value][] = $record;
-        }
         $records = [];
-        foreach ($byCategory as $category => $categoryRecords) {
-            usort($categoryRecords, ProgressionRecord::compare(...));
+        foreach ($board->records($server) as $category => $categoryRecords) {
             $records[$category] = array_map(static fn (ProgressionRecord $record, int $index): array => [
                 'position' => $index + 1,
                 'value' => $record->value(),

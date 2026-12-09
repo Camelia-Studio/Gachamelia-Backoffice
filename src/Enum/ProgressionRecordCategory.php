@@ -25,6 +25,24 @@ enum ProgressionRecordCategory: string
     /** Nombre de hauts-faits conservés par catégorie. */
     public const int TOP_SIZE = 5;
 
+    /** Libellé affiché dans le tableau des hauts-faits. */
+    public function label(): string
+    {
+        return match ($this) {
+            self::TotalXp => 'XP totale',
+            self::DailyAverageXp => 'XP moyenne par jour',
+            self::Rank1To2 => '1★ → 2★',
+            self::Rank2To3 => '2★ → 3★',
+            self::Rank3To4 => '3★ → 4★',
+            self::Rank4To5 => '4★ → 5★',
+            self::Rank5ToConstellation1 => '5★ → ✪1',
+            self::Constellation1To2 => '✪1 → ✪2',
+            self::Constellation2To3 => '✪2 → ✪3',
+            self::Constellation3To4 => '✪3 → ✪4',
+            self::Constellation4To5 => '✪4 → ✪5',
+        };
+    }
+
     /** Vrai pour les passages de palier, où la plus petite durée l'emporte. */
     public function fastest(): bool
     {

@@ -47,6 +47,10 @@
                             <span class="bo-sidenav-icon">{{ icons.icon('character') }}</span>
                             <span>Fiche personnage</span>
                         </a>
+                        <a href="{{ path('app_progression_records', { guildId: guild.id }) }}" class="bo-sidenav-link">
+                            <span class="bo-sidenav-icon">{{ icons.icon('records') }}</span>
+                            <span>Hauts-faits</span>
+                        </a>
                         <a
                             href="{{ path('app_server_configuration', { guildId: guild.id }) }}"
                             class="bo-sidenav-link{{ is_overview ? ' is-active' }}"

@@ -1,0 +1,86 @@
+{% extends 'base_backoffice.html.twig' %}
+
+{% block title %}Hauts-faits - {{ guild.name }} - Gachamélia Backoffice{% endblock %}
+
+{% block navbar_actions %}
+    <a href="{{ path('app_character_sheet', { guildId: guild.id }) }}" class="bo-btn bo-btn--outline">Fiche personnage</a>
+    <a href="{{ path('app_dashboard') }}" class="bo-btn bo-btn--outline">Serveurs</a>
+{% endblock %}
+
+{% macro category(category) %}
+    <article class="bo-record-card" data-testid="record-category-{{ category.key }}">
+        <h3 class="bo-record-title">{{ category.label }}</h3>
+        {% if category.entries is empty %}
+            <p class="bo-record-empty">Aucun haut-fait pour l’instant.</p>
+        {% else %}
+            <ol class="bo-record-list" role="list">
+                {% for entry in category.entries %}
+                    <li class="bo-record-row{{ entry.is_viewer ? ' is-viewer' }}"{% if entry.is_viewer %} aria-label="Ton haut-fait, position {{ entry.position }}"{% endif %}>
+                        <span class="bo-record-position bo-record-position--{{ entry.position }}" aria-hidden="true">{{ entry.position }}</span>
+                        <span class="bo-record-player">
+                            <span class="bo-record-name">{{ entry.player_name ?? 'Pseudo inconnu' }}</span>
+                            <time class="bo-record-date" datetime="{{ entry.achieved_at|date('Y-m-d') }}">{{ entry.achieved_at|date('d/m/Y') }}</time>
+                        </span>
+                        <strong class="bo-record-value">{{ entry.value }}</strong>
+                    </li>
+                {% endfor %}
+            </ol>
+        {% endif %}
+    </article>
+{% endmacro %}
+
+{% import _self as records %}
+
+{% block body %}
+    <section class="bo-page" data-testid="progression-records">
+        <header class="bo-page-header bo-page-header--split">
+            <div class="bo-stack bo-stack--tight">
+                <div class="bo-inline bo-inline--center bo-inline--nowrap">
+                    {% if guild.icon_url %}
+                        <img src="{{ guild.icon_url }}" alt="" width="40" height="40" class="bo-avatar bo-avatar--sm">
+                    {% else %}
+                        <span class="bo-avatar bo-avatar--sm bo-avatar--fallback" aria-hidden="true">
+                            {{ guild.name|slice(0, 1)|upper }}
+                        </span>
+                    {% endif %}
+                    <p class="bo-eyebrow bo-eyebrow--wrap">{{ guild.name }}</p>
+                </div>
+                <h1 class="bo-page-title">Hauts-faits</h1>
+                <p class="bo-section-lead">Les cinq meilleurs membres du serveur dans chaque catégorie.</p>
+            </div>
+            {% if not guild.active %}
+                <span class="bo-badge bo-badge--muted bo-badge--lg">Serveur inactif</span>
+            {% endif %}
+        </header>
+
+        {% if board.empty %}
+            <p class="bo-empty" data-testid="progression-records-empty">
+                Aucun haut-fait n’a encore été établi sur ce serveur. Ils apparaissent dès les premiers gains d’XP.
+            </p>
+        {% endif %}
+
+        <section class="bo-stack" aria-labelledby="records-experience">
+            <div>
+                <h2 id="records-experience" class="bo-section-title">Expérience</h2>
+                <p class="bo-section-lead">La moyenne par jour compte à partir du septième jour depuis le premier gain.</p>
+            </div>
+            <div class="bo-records-grid">
+                {% for category in board.experience %}
+                    {{ records.category(category) }}
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="bo-stack" aria-labelledby="records-passages">
+            <div>
+                <h2 id="records-passages" class="bo-section-title">Passages les plus rapides</h2>
+                <p class="bo-section-lead">Temps entre l’obtention d’un palier et celle du suivant.</p>
+            </div>
+            <div class="bo-records-grid">
+                {% for category in board.passages %}
+                    {{ records.category(category) }}
+                {% endfor %}
+            </div>
+        </section>
+    </section>
+{% endblock %}
