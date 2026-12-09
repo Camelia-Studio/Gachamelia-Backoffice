@@ -459,7 +459,12 @@ final class ApiDiscordServerUserController extends AbstractController
 
     private function defaultElement(EntityManagerInterface $entityManager, DiscordServer $server): ?Element
     {
-        $element = $entityManager->getRepository(Element::class)->findOneBy(['server' => $server], ['name' => 'ASC']);
+        $elements = $entityManager->getRepository(Element::class)->findBy(['server' => $server], ['name' => 'ASC']);
+        if ([] === $elements) {
+            return null;
+        }
+
+        $element = $elements[random_int(0, \count($elements) - 1)];
 
         return $element instanceof Element ? $element : null;
     }

@@ -691,10 +691,8 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
             'id' => $catalogue['role_id'],
             'name' => 'Comète',
         ], $payload['user']['role']);
-        self::assertSame([[
-            'id' => $catalogue['element_id'],
-            'name' => 'Ambre',
-        ]], $payload['user']['elements']);
+        self::assertCount(1, $payload['user']['elements']);
+        self::assertContains($payload['user']['elements'][0]['id'], [$catalogue['element_id'], $catalogue['second_element_id']]);
         self::assertSame([
             ['id' => $catalogue['aura_stat_id'], 'name' => 'Aura', 'value' => 0],
             ['id' => $catalogue['force_stat_id'], 'name' => 'Force', 'value' => 0],
@@ -704,7 +702,7 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
         self::assertSame('42', $userRow['discord_id']);
         self::assertSame($catalogue['rank_id'], (int) $userRow['rank_id']);
         self::assertSame($catalogue['role_id'], (int) $userRow['role_id']);
-        self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM users_elements WHERE user_id = ? AND element_id = ?', [$userRow['id'], $catalogue['element_id']]));
+        self::assertSame(1, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM users_elements WHERE user_id = ?', [$userRow['id']]));
         self::assertSame(2, (int) $this->connection()->fetchOne('SELECT COUNT(*) FROM user_stats WHERE user_id = ? AND value = 0', [$userRow['id']]));
     }
 
