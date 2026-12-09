@@ -3,7 +3,6 @@
 {% block title %}Hauts-faits - {{ guild.name }} - Gachamélia Backoffice{% endblock %}
 
 {% block navbar_actions %}
-    <a href="{{ path('app_character_sheet', { guildId: guild.id }) }}" class="bo-btn bo-btn--outline">Fiche personnage</a>
     <a href="{{ path('app_dashboard') }}" class="bo-btn bo-btn--outline">Serveurs</a>
 {% endblock %}
 
@@ -32,19 +31,13 @@
 {% import _self as records %}
 
 {% block body %}
+    <div class="bo-page bo-page--wide">
+    <div class="bo-config">
+    {% include 'backoffice/_server_sidebar.html.twig' with {guild: guild, active_page: 'records'} only %}
+    <div class="bo-config-main">
     <section class="bo-page" data-testid="progression-records">
         <header class="bo-page-header bo-page-header--split">
             <div class="bo-stack bo-stack--tight">
-                <div class="bo-inline bo-inline--center bo-inline--nowrap">
-                    {% if guild.icon_url %}
-                        <img src="{{ guild.icon_url }}" alt="" width="40" height="40" class="bo-avatar bo-avatar--sm">
-                    {% else %}
-                        <span class="bo-avatar bo-avatar--sm bo-avatar--fallback" aria-hidden="true">
-                            {{ guild.name|slice(0, 1)|upper }}
-                        </span>
-                    {% endif %}
-                    <p class="bo-eyebrow bo-eyebrow--wrap">{{ guild.name }}</p>
-                </div>
                 <h1 class="bo-page-title">Hauts-faits</h1>
                 <p class="bo-section-lead">Les cinq meilleurs membres du serveur dans chaque catégorie.</p>
             </div>
@@ -83,4 +76,7 @@
             </div>
         </section>
     </section>
+    </div>
+    </div>
+    </div>
 {% endblock %}

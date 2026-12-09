@@ -1238,6 +1238,9 @@ final class DiscordBackofficeControllerTest extends WebTestCase
         self::assertResponseIsSuccessful();
         self::assertSelectorTextContains('h1', 'Hauts-faits');
         self::assertSelectorExists('[data-testid="progression-records-empty"]');
+        self::assertSelectorExists('[data-testid="server-sidebar"] a[href="/app/serveurs/member/fiche-personnage"]');
+        self::assertSelectorExists('[data-testid="server-sidebar"] a[href="/app/serveurs/member/hauts-faits"][aria-current="page"]');
+        self::assertSelectorNotExists('[data-testid="server-sidebar"] a[href="/app/serveurs/member/configuration"]');
 
         $serverId = (int) $this->connection()->fetchOne("SELECT id FROM discord_servers WHERE discord_id = 'admin'");
         $otherServerId = (int) $this->connection()->fetchOne("SELECT id FROM discord_servers WHERE discord_id = 'member'");

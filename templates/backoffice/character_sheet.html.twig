@@ -3,24 +3,17 @@
 {% block title %}Fiche personnage - {{ guild.name }} - Gachamélia Backoffice{% endblock %}
 
 {% block navbar_actions %}
-    <a href="{{ path('app_progression_records', { guildId: guild.id }) }}" class="bo-btn bo-btn--outline">Hauts-faits</a>
     <a href="{{ path('app_dashboard') }}" class="bo-btn bo-btn--outline">Serveurs</a>
 {% endblock %}
 
 {% block body %}
+    <div class="bo-page bo-page--wide">
+    <div class="bo-config">
+    {% include 'backoffice/_server_sidebar.html.twig' with {guild: guild, active_page: 'character'} only %}
+    <div class="bo-config-main">
     <section class="bo-page" data-testid="character-sheet">
         <header class="bo-page-header bo-page-header--split">
             <div class="bo-stack bo-stack--tight">
-                <div class="bo-inline bo-inline--center bo-inline--nowrap">
-                    {% if guild.icon_url %}
-                        <img src="{{ guild.icon_url }}" alt="" width="40" height="40" class="bo-avatar bo-avatar--sm">
-                    {% else %}
-                        <span class="bo-avatar bo-avatar--sm bo-avatar--fallback" aria-hidden="true">
-                            {{ guild.name|slice(0, 1)|upper }}
-                        </span>
-                    {% endif %}
-                    <p class="bo-eyebrow bo-eyebrow--wrap">{{ guild.name }}</p>
-                </div>
                 <h1 class="bo-page-title">Fiche personnage</h1>
             </div>
             {% if not guild.active %}
@@ -157,4 +150,7 @@
             </article>
         {% endif %}
     </section>
+    </div>
+    </div>
+    </div>
 {% endblock %}
