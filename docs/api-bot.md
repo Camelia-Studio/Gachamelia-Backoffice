@@ -458,7 +458,10 @@ Comportement :
   catalogue, rang staff inclus selon son pourcentage.
 - Si le rôle manque encore, choisit un rôle depuis le catalogue.
 - Si les éléments sont vides, ajoute un élément du catalogue.
-- Initialise les stats manquantes à `0`, sauf si `initialize_stats=false`.
+- Initialise les stats manquantes à `0`, puis distribue les points de stats
+  attendus pour la rareté du membre (voir
+  [Attribution des stats](#attribution-des-stats)), sauf si
+  `initialize_stats=false`.
 
 `staff=true` prend le dessus sur `rank_id` si les deux sont envoyés.
 
@@ -552,6 +555,22 @@ Le bot vérifie l’éligibilité Discord. Il envoie la longueur en points de co
 Pour une période vocale, envoyer `source: "voice"` avec le salon, le statut de boost et les identifiants de rôle. Le serveur comptabilise cinq minutes par gain dans le jour en cours, selon le fuseau Europe/Paris. Après 180 minutes, la route répond avec `progression.gain: 0` et les totaux du joueur. Les gains vocaux antérieurs à la migration restent dans le journal XP. Les minutes sont enregistrées à partir de la migration.
 
 La réponse contient `progression` (`gain`, `rank_ups`, `new_constellations`, `quarter`) et `user`. Pendant la mise à jour des deux services, les requêtes historiques qui envoient uniquement `source` et `channel_id` conservent les gains de base.
+
+Quand le gain fait franchir un quart de palier, une rareté ou une constellation, `user.stats` contient déjà les points de stats correspondants.
+
+### Attribution des stats
+
+L’API distribue les points de stats de base à la création de la fiche (`PUT`) et à chaque gain d’XP. Elle complète les stats jusqu’au total attendu pour la rareté, le quart de palier et les constellations du membre. Un membre dont le rang n’appartient pas à la progression (staff, progression non configurée) ne reçoit aucun point.
+
+| Rareté | Total à l’obtention | 1/4 ☽ | 2/4 ☽ | 3/4 ☽ | 4/4 ☽ |
+| --- | --- | --- | --- | --- | --- |
+| 1★ | 10 | +1 | +1 | +1 | +2 |
+| 2★ | 100 (+85) | +5 | +10 | +5 | +10 |
+| 3★ | 200 (+70) | +10 | +15 | +20 | +25 |
+| 4★ | 400 (+130) | +25 | +50 | +25 | +100 |
+| 5★ | 1 000 (+400) | +111 par constellation | | | |
+
+Chaque point va à une stat du rôle du membre, selon les pourcentages rôle/stat configurés dans le backoffice. Les stats dont la part est inférieure de plus de 10 points à leur pourcentage sont servies en priorité. Celles qui le dépassent de plus de 10 points ne reçoivent plus de points. Le choix reste aléatoire, pondéré par les pourcentages. Une stat à 0 % ne reçoit aucun point. Les points déjà attribués ne sont jamais retirés, même après un changement de rôle.
 
 ## Mapping depuis le bot Java actuel
 
