@@ -977,8 +977,8 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
         $awardXp($voice + ['mention_penalty' => true]);
         self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
         $penalized = $message + ['message_length' => 100, 'channel_message_count' => 100, 'role_ids' => ['444'], 'mention_penalty' => true];
-        self::assertSame(16, $awardXp($penalized)['progression']['gain']);
-        self::assertSame([$catalogue['server_id'], 49, 94, 180], $daily());
+        self::assertSame(13, $awardXp($penalized)['progression']['gain']);
+        self::assertSame([$catalogue['server_id'], 46, 94, 180], $daily());
 
         // Renommer puis supprimer le rang ne doit ni bloquer la suppression ni effacer l'historique.
         $this->connection()->update('ranks', ['name' => 'Renommé'], ['id' => $rankIds[1]]);

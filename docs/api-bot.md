@@ -545,7 +545,7 @@ Content-Type: application/json
 
 Le bot vérifie l’éligibilité Discord. Il envoie la longueur en points de code Unicode après suppression des espaces aux extrémités, ainsi que le nombre de messages précédents dans les 168 dernières heures. Le nombre peut être plafonné à 286, où le coefficient atteint son minimum.
 
-`mention_penalty` est optionnel et vaut `false` par défaut. Le bot l’envoie à `true` pour un message avec trois à cinq mentions d’utilisateurs ou deux à trois mentions de rôles. Les coefficients d’activité et de longueur sont alors remplacés par le coefficient fixe α = 0,5, auquel s’ajoutent les bonus. Le champ est refusé à `true` pour une période vocale. Le bot n’appelle pas la route pour les messages qui rapportent 0 XP.
+`mention_penalty` est optionnel et vaut `false` par défaut. Le bot l’envoie à `true` pour un message avec trois à cinq mentions d’utilisateurs ou deux à trois mentions de rôles. Le gain total, bonus compris, est alors multiplié par α = 0,5 avant l’arrondi. Le champ est refusé à `true` pour une période vocale. Le bot n’appelle pas la route pour les messages qui rapportent 0 XP.
 
 `role_ids` contient les identifiants des rôles Discord du membre sur ce serveur. L’API retient le montant le plus élevé parmi les rôles associés à un bonus dans le backoffice, puis ajoute +1,5 si le membre booste le serveur.
 

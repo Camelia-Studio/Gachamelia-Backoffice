@@ -36,7 +36,7 @@ final class XpAwardContextTest extends TestCase
 
     /** @param list<string> $roleIds */
     #[DataProvider('provideMentionPenaltyCases')]
-    public function testMentionPenaltyReplacesActivityAndLengthCoefficients(array $roleIds, bool $boosting, int $expected): void
+    public function testMentionPenaltyHalvesTheTotalGain(array $roleIds, bool $boosting, int $expected): void
     {
         $context = XpAwardContext::fromPayload('message', [
             'boosting' => $boosting,
@@ -53,9 +53,10 @@ final class XpAwardContextTest extends TestCase
     /** @return iterable<string, array{list<string>, bool, int}> */
     public static function provideMentionPenaltyCases(): iterable
     {
-        yield 'alpha only' => [[], false, 4];
-        yield 'alpha plus role bonus' => [['101'], false, 5];
-        yield 'alpha plus boost' => [[], true, 14];
+        // 7 × (λ + ε + μ) × 0,5 avec λ + ε = 3,99, arrondi une seule fois.
+        yield 'no bonus' => [[], false, 14];
+        yield 'role bonus' => [['101'], false, 15];
+        yield 'boost' => [[], true, 19];
     }
 
     public function testMentionPenaltyIsRejectedForVoiceOrNonBoolean(): void

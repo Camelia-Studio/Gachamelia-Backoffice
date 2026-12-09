@@ -6,7 +6,8 @@ namespace App\Progression;
 
 final readonly class XpAwardContext
 {
-    private const int MENTION_PENALTY_COEFFICIENT = 50;
+    /** α en centièmes ; doit diviser 10 000. */
+    private const int MENTION_PENALTY_ALPHA = 50;
 
     /** @param list<string> $roleIds */
     private function __construct(
@@ -48,11 +49,9 @@ final readonly class XpAwardContext
     /** @param list<array{role_id: string, bonus_cents: int}> $roleBonuses */
     public function gain(int $base, array $roleBonuses = []): int
     {
-        $coefficient = match (true) {
-            null === $this->messageLength || null === $this->channelMessageCount => 100,
-            $this->mentionPenalty => self::MENTION_PENALTY_COEFFICIENT,
-            default => $this->weight($this->messageLength) + $this->weight($this->channelMessageCount),
-        };
+        $coefficient = (null === $this->messageLength || null === $this->channelMessageCount)
+            ? 100
+            : $this->weight($this->messageLength) + $this->weight($this->channelMessageCount);
         $roleBonus = 0;
         foreach ($roleBonuses as $rule) {
             if (\in_array($rule['role_id'], $this->roleIds, true)) {
@@ -61,8 +60,10 @@ final readonly class XpAwardContext
         }
         $coefficient += ($this->boosting ? 150 : 0) + $roleBonus;
 
-        $whole = intdiv($base, 100);
-        $remainder = intdiv(($base % 100) * $coefficient + 50, 100);
+        // α s'applique au gain total, arrondi une seule fois : base × coefficient / 100 × α / 100.
+        $divisor = $this->mentionPenalty ? intdiv(100 * 100, self::MENTION_PENALTY_ALPHA) : 100;
+        $whole = intdiv($base, $divisor);
+        $remainder = intdiv(($base % $divisor) * $coefficient + intdiv($divisor, 2), $divisor);
         if ($whole > intdiv(PHP_INT_MAX - $remainder, $coefficient)) {
             throw new \DomainException('xp_gain_out_of_range');
         }
