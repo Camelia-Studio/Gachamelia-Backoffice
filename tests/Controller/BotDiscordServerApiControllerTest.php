@@ -950,6 +950,8 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
             ['type' => 'quarter', 'tier' => 1, 'previous_value' => 3, 'new_value' => 4, 'rank_id' => $rankIds[0], 'rank_name' => 'Novice'],
             ['type' => 'rank', 'tier' => 2, 'previous_value' => 1, 'new_value' => 2, 'rank_id' => $rankIds[1], 'rank_name' => '2★'],
         ], $journal());
+        self::assertSame(100, (int) $this->connection()->fetchOne('SELECT value FROM user_stats WHERE user_id = ? AND stat_id = ?', [$userId, $catalogue['force_stat_id']]));
+        self::assertSame(0, (int) $this->connection()->fetchOne('SELECT value FROM user_stats WHERE user_id = ? AND stat_id = ?', [$userId, $catalogue['aura_stat_id']]));
 
         $daily = function () use ($userId): array {
             $row = $this->connection()->fetchAssociative(

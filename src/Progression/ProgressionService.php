@@ -45,7 +45,7 @@ final readonly class ProgressionService
         }
 
         $now = new \DateTimeImmutable('now', new \DateTimeZone($this->timezone));
-        $quarterBefore = $this->quarter($user->progressionXp(), $index, $settings);
+        $quarterBefore = self::quarter($user->progressionXp(), $index, $settings);
 
         $voiceMinutes = 'voice' === $source ? ProgressionSettings::VOICE_INTERVAL_MINUTES : 0;
         $dailyXp = $this->dailyXp($user, $now);
@@ -78,7 +78,7 @@ final readonly class ProgressionService
             }
         }
 
-        $quarter = $this->quarter($user->progressionXp(), $index, $settings);
+        $quarter = self::quarter($user->progressionXp(), $index, $settings);
         if ($quarter !== $quarterBefore) {
             $this->record($ranks, $user, ProgressionEventType::Quarter, $index + 1, $quarterBefore, $quarter, $now);
         }
@@ -87,7 +87,7 @@ final readonly class ProgressionService
     }
 
     /** @param array{thresholds: list<int>, quarter_percentages: list<int>} $settings */
-    private function quarter(int $progressionXp, int $index, array $settings): int
+    public static function quarter(int $progressionXp, int $index, array $settings): int
     {
         if ($index >= 4) {
             return 0;
