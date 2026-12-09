@@ -35,7 +35,7 @@ final class XpAwardContextTest extends TestCase
     }
 
     /** @param list<string> $roleIds */
-    #[DataProvider('provideMentionPenaltyCases')]
+    #[DataProvider('provideMentionPenaltyHalvesTheTotalGainCases')]
     public function testMentionPenaltyHalvesTheTotalGain(array $roleIds, bool $boosting, int $expected): void
     {
         $context = XpAwardContext::fromPayload('message', [
@@ -51,7 +51,7 @@ final class XpAwardContextTest extends TestCase
     }
 
     /** @return iterable<string, array{list<string>, bool, int}> */
-    public static function provideMentionPenaltyCases(): iterable
+    public static function provideMentionPenaltyHalvesTheTotalGainCases(): iterable
     {
         // 7 × (λ + ε + μ) × 0,5 avec λ + ε = 3,99, arrondi une seule fois.
         yield 'no bonus' => [[], false, 14];
