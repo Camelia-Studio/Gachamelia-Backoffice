@@ -19,6 +19,7 @@ use App\Entity\Rank;
 use App\Entity\RoleStat;
 use App\Entity\Stat;
 use App\Entity\WelcomeMessage;
+use App\Progression\ProgressionRecordBoard;
 use App\Progression\ProgressionSettings;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
@@ -1006,6 +1007,28 @@ final class BackofficeController extends AbstractController
             'guild' => $guild,
             'profile' => $profile,
             'character_sheet' => $characterSheetProvider->forMember($server, $profile['id']),
+        ]);
+    }
+
+    #[Route('/app/serveurs/{guildId}/hauts-faits', name: 'app_progression_records', methods: ['GET'])]
+    public function progressionRecords(
+        string $guildId,
+        BackofficeSession $backofficeSession,
+        BackofficeAccess $backofficeAccess,
+        ProgressionRecordBoard $board,
+        EntityManagerInterface $entityManager,
+    ): Response {
+        if (!$backofficeSession->isAuthenticated()) {
+            return $this->redirectToRoute('app_discord_login');
+        }
+
+        $guild = $this->findGuildOr404($backofficeSession, $backofficeAccess, $guildId);
+        $server = $this->findServerEntityOr404($entityManager, $guild['id']);
+        $profile = $backofficeAccess->profile($backofficeSession->discordUserId());
+
+        return $this->render('backoffice/progression_records.html.twig', [
+            'guild' => $guild,
+            'board' => $board->view($server, null === $profile ? null : (string) $profile['id']),
         ]);
     }
 

@@ -1228,6 +1228,55 @@ final class DiscordBackofficeControllerTest extends WebTestCase
         self::assertSelectorNotExists('[data-testid="character-sheet-empty-state"]');
     }
 
+    public function testProgressionRecordsPageShowsTheServerBoardToItsMembers(): void
+    {
+        $client = self::createClient();
+        $this->resetDatabase();
+        $this->seedPersistentBackofficeAccess($client);
+
+        $client->request('GET', '/app/serveurs/member/hauts-faits');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('h1', 'Hauts-faits');
+        self::assertSelectorExists('[data-testid="progression-records-empty"]');
+
+        $serverId = (int) $this->connection()->fetchOne("SELECT id FROM discord_servers WHERE discord_id = 'admin'");
+        $otherServerId = (int) $this->connection()->fetchOne("SELECT id FROM discord_servers WHERE discord_id = 'member'");
+        $record = static fn (int $server, string $player, ?string $name, string $category, int $value): array => [
+            'server_id' => $server,
+            'user_discord_id' => $player,
+            'player_name' => $name,
+            'category' => $category,
+            'value' => $value,
+            'achieved_at' => '2026-12-08 21:30:00',
+        ];
+        foreach ([
+            $record($serverId, '7', 'Astrée', 'total_xp', 18250),
+            $record($serverId, '42', 'Melaine', 'total_xp', 9000),
+            $record($serverId, '8', null, 'rank_1_to_2', 93780),
+            $record($otherServerId, '9', 'Voisine', 'total_xp', 99999),
+        ] as $row) {
+            $this->connection()->insert('progression_records', $row);
+        }
+
+        $crawler = $client->request('GET', '/app/serveurs/admin/hauts-faits');
+
+        self::assertResponseIsSuccessful();
+        self::assertSelectorNotExists('[data-testid="progression-records-empty"]');
+        $total = $crawler->filter('[data-testid="record-category-total_xp"] li');
+        self::assertCount(2, $total);
+        self::assertStringContainsString('Astrée', $total->eq(0)->text());
+        self::assertStringContainsString('18 250 XP', $total->eq(0)->text());
+        self::assertStringContainsString('08/12/2026', $total->eq(0)->text());
+        self::assertStringContainsString('is-viewer', $total->eq(1)->attr('class') ?? '');
+        self::assertSelectorTextContains('[data-testid="record-category-rank_1_to_2"]', 'Pseudo inconnu');
+        self::assertSelectorTextContains('[data-testid="record-category-rank_1_to_2"]', '1 j 2 h');
+        self::assertSelectorTextContains('[data-testid="record-category-constellation_4_to_5"]', 'Aucun haut-fait');
+        self::assertSelectorTextNotContains('[data-testid="progression-records"]', 'Voisine');
+
+        $client->request('GET', '/app/serveurs/unknown/hauts-faits');
+        self::assertResponseStatusCodeSame(404);
+    }
+
     public function testUnknownServerReturnsNotFound(): void
     {
         $client = self::createClient();

@@ -1,7 +1,7 @@
 {% extends 'guide/layout.html.twig' %}
 
 {% set pageTitle = 'Guide des membres' %}
-{% set pageDescription = 'Découvrir Gachamélia en tant que membre : invocation à l\'arrivée, fiche personnage avec /ficheperso, gains d\'XP, quarts de lune, rangs et constellations.' %}
+{% set pageDescription = 'Découvrir Gachamélia en tant que membre : invocation à l\'arrivée, fiche personnage avec /ficheperso, gains d\'XP, quarts de lune, rangs, constellations et hauts-faits.' %}
 
 {% block guide_eyebrow %}Guide · Membres{% endblock %}
 
@@ -15,6 +15,7 @@
     <li><a href="#fiche">Afficher sa fiche</a></li>
     <li><a href="#xp">Gagner de l'XP</a></li>
     <li><a href="#rarete">Monter en rareté</a></li>
+    <li><a href="#hauts-faits">Les hauts-faits</a></li>
     <li><a href="#backoffice">Sa fiche dans le backoffice</a></li>
 {% endblock %}
 
@@ -82,15 +83,32 @@
         <p class="gd-note">L'équipe progresse comme tout le monde à partir de la rareté de son rang staff. Un rang staff qui ne fait pas partie des raretés ne gagne pas d'XP.</p>
     </section>
 
+    <section id="hauts-faits" class="gd-section">
+        <h2 class="gd-title"><span class="gd-number">5</span> Les hauts-faits : <code>/hautsfaits</code></h2>
+        <p>
+            Le serveur garde le top 5 de ses membres dans plusieurs catégories : l'XP totale,
+            l'XP moyenne par jour, et les passages les plus rapides d'une rareté ou d'une constellation à la suivante.
+            Chaque haut-fait indique le pseudo, la valeur et la date.
+        </p>
+        <p>
+            Tapez <code>/hautsfaits</code> pour publier le tableau dans le salon. Il est aussi consultable dans le backoffice.
+        </p>
+        <p class="gd-note">
+            La moyenne par jour compte à partir du septième jour depuis votre premier gain d'XP.
+            Vous restez dans le tableau même si vous quittez le serveur.
+        </p>
+    </section>
+
     <section id="backoffice" class="gd-section">
-        <h2 class="gd-title"><span class="gd-number">5</span> Sa fiche dans le backoffice</h2>
+        <h2 class="gd-title"><span class="gd-number">6</span> Sa fiche dans le backoffice</h2>
         <p>
             Le bouton <a href="{{ path('app_dashboard') }}">Backoffice</a> vous connecte avec votre compte Discord.
             Choisissez le serveur, puis <strong>Fiche personnage</strong> : vous y retrouvez votre rareté, votre rôle,
             vos éléments et statistiques, l'XP gagnée dans votre rang, l'XP au total et vos constellations.
+            Le bouton <strong>Hauts-faits</strong> affiche le tableau du serveur, où vos propres lignes sont mises en évidence.
         </p>
         <p>
-            Vous n'avez rien à configurer : la connexion ne vous donne accès qu'à votre propre fiche,
+            Vous n'avez rien à configurer : la connexion ne vous donne accès qu'à votre propre fiche et au tableau du serveur,
             sauf si vous administrez le serveur.
         </p>
     </section>
