@@ -6,12 +6,15 @@ namespace App\Progression;
 
 final readonly class XpAwardContext
 {
+    private const int MENTION_PENALTY_COEFFICIENT = 50;
+
     /** @param list<string> $roleIds */
     private function __construct(
         private bool $boosting,
         private array $roleIds,
         private ?int $messageLength,
         private ?int $channelMessageCount,
+        private bool $mentionPenalty,
     ) {
     }
 
@@ -22,7 +25,8 @@ final readonly class XpAwardContext
         $roleIds = $payload['role_ids'] ?? [];
         $length = $payload['message_length'] ?? null;
         $count = $payload['channel_message_count'] ?? null;
-        if (!\is_bool($boosting) || !\is_array($roleIds) || !array_is_list($roleIds)) {
+        $mentionPenalty = $payload['mention_penalty'] ?? false;
+        if (!\is_bool($boosting) || !\is_bool($mentionPenalty) || !\is_array($roleIds) || !array_is_list($roleIds)) {
             return null;
         }
         foreach ($roleIds as $roleId) {
@@ -34,19 +38,21 @@ final readonly class XpAwardContext
             if (!\is_int($length) || $length < 1 || !\is_int($count) || $count < 0) {
                 return null;
             }
-        } elseif (null !== $length || null !== $count) {
+        } elseif (null !== $length || null !== $count || $mentionPenalty) {
             return null;
         }
 
-        return new self($boosting, $roleIds, $length, $count);
+        return new self($boosting, $roleIds, $length, $count, $mentionPenalty);
     }
 
     /** @param list<array{role_id: string, bonus_cents: int}> $roleBonuses */
     public function gain(int $base, array $roleBonuses = []): int
     {
-        $coefficient = (null === $this->messageLength || null === $this->channelMessageCount)
-            ? 100
-            : $this->weight($this->messageLength) + $this->weight($this->channelMessageCount);
+        $coefficient = match (true) {
+            null === $this->messageLength || null === $this->channelMessageCount => 100,
+            $this->mentionPenalty => self::MENTION_PENALTY_COEFFICIENT,
+            default => $this->weight($this->messageLength) + $this->weight($this->channelMessageCount),
+        };
         $roleBonus = 0;
         foreach ($roleBonuses as $rule) {
             if (\in_array($rule['role_id'], $this->roleIds, true)) {

@@ -35,6 +35,43 @@ final class XpAwardContextTest extends TestCase
     }
 
     /** @param list<string> $roleIds */
+    #[DataProvider('provideMentionPenaltyCases')]
+    public function testMentionPenaltyReplacesActivityAndLengthCoefficients(array $roleIds, bool $boosting, int $expected): void
+    {
+        $context = XpAwardContext::fromPayload('message', [
+            'boosting' => $boosting,
+            'role_ids' => $roleIds,
+            'message_length' => 1,
+            'channel_message_count' => 0,
+            'mention_penalty' => true,
+        ]);
+
+        self::assertNotNull($context);
+        self::assertSame($expected, $context->gain(7, [['role_id' => '101', 'bonus_cents' => 25]]));
+    }
+
+    /** @return iterable<string, array{list<string>, bool, int}> */
+    public static function provideMentionPenaltyCases(): iterable
+    {
+        yield 'alpha only' => [[], false, 4];
+        yield 'alpha plus role bonus' => [['101'], false, 5];
+        yield 'alpha plus boost' => [[], true, 14];
+    }
+
+    public function testMentionPenaltyIsRejectedForVoiceOrNonBoolean(): void
+    {
+        self::assertNull(XpAwardContext::fromPayload('voice', ['boosting' => false, 'role_ids' => [], 'mention_penalty' => true]));
+        self::assertNull(XpAwardContext::fromPayload('message', [
+            'boosting' => false,
+            'role_ids' => [],
+            'message_length' => 10,
+            'channel_message_count' => 0,
+            'mention_penalty' => 1,
+        ]));
+        self::assertNotNull(XpAwardContext::fromPayload('voice', ['boosting' => false, 'role_ids' => [], 'mention_penalty' => false]));
+    }
+
+    /** @param list<string> $roleIds */
     #[DataProvider('provideVoiceBaseAndRoleBonusCases')]
     public function testVoiceBaseAndRoleBonus(array $roleIds, bool $boosting, int $expected): void
     {

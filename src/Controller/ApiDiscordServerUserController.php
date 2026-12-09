@@ -32,7 +32,7 @@ final class ApiDiscordServerUserController extends AbstractController
             || !\is_string($payload['channel_id'] ?? null) || !preg_match('/^[0-9]{1,32}$/D', $payload['channel_id'])) {
             return $this->json(['error' => 'invalid_payload'], Response::HTTP_BAD_REQUEST);
         }
-        $contextFields = array_intersect_key($payload, array_flip(['boosting', 'role_ids', 'message_length', 'channel_message_count']));
+        $contextFields = array_intersect_key($payload, array_flip(['boosting', 'role_ids', 'message_length', 'channel_message_count', 'mention_penalty']));
         $context = [] === $contextFields ? null : XpAwardContext::fromPayload($payload['source'], $contextFields);
         if ([] !== $contextFields && !$context instanceof XpAwardContext) {
             return $this->json(['error' => 'invalid_payload'], Response::HTTP_BAD_REQUEST);
