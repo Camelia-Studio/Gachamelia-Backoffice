@@ -11,7 +11,7 @@ final readonly class DiscordGuildResourcesProvider implements DiscordGuildResour
     /**
      * @var list<int>
      */
-    private const array SUPPORTED_CHANNEL_TYPES = [0, 2, 5, 13];
+    private const array SUPPORTED_CHANNEL_TYPES = [0, 2, 5, 13, 15, 16];
 
     public function __construct(
         private DiscordGuildResourcesClientInterface $client,
