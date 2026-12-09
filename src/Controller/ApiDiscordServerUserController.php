@@ -12,6 +12,7 @@ use App\Entity\GachaUser;
 use App\Entity\Rank;
 use App\Entity\Stat;
 use App\Entity\UserStat;
+use App\Progression\ElementGranter;
 use App\Progression\ProgressionService;
 use App\Progression\StatAllocator;
 use App\Progression\XpAwardContext;
@@ -26,7 +27,7 @@ use Symfony\Component\Routing\Attribute\Route;
 final class ApiDiscordServerUserController extends AbstractController
 {
     #[Route('/api/discord-servers/{discordId}/users/{userDiscordId}/xp', name: 'api_discord_server_user_grant_xp', methods: ['POST'])]
-    public function grantXp(string $discordId, string $userDiscordId, Request $request, EntityManagerInterface $entityManager, ProgressionService $progression, StatAllocator $statAllocator): JsonResponse
+    public function grantXp(string $discordId, string $userDiscordId, Request $request, EntityManagerInterface $entityManager, ProgressionService $progression, StatAllocator $statAllocator, ElementGranter $elementGranter): JsonResponse
     {
         $payload = $this->jsonPayload($request);
         if (null === $payload || !\is_string($payload['source'] ?? null) || !\in_array($payload['source'], ['message', 'voice'], true)
@@ -61,6 +62,7 @@ final class ApiDiscordServerUserController extends AbstractController
                 return $this->json(['error' => 'user_not_found'], Response::HTTP_NOT_FOUND);
             }
             $result = $progression->grant($user, $payload['source'], $payload['channel_id'], $context);
+            $elementGranter->grantForProgression($user, $result['rank_ups'], $result['new_constellations']);
             $statAllocator->allocate($user);
             $entityManager->flush();
             $entityManager->commit();
