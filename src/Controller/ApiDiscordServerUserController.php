@@ -119,13 +119,17 @@ final class ApiDiscordServerUserController extends AbstractController
             return $assignmentError;
         }
 
-        if (false !== ($payload['initialize_stats'] ?? true)) {
-            $this->initializeMissingStats($entityManager, $server, $user);
-            $entityManager->flush();
-            $statAllocator->allocate($user);
-        }
-
         $entityManager->flush();
+
+        if (false !== ($payload['initialize_stats'] ?? true)) {
+            // Même verrou que le gain d'XP : les stats sont lues après le verrou pour ne pas distribuer deux fois.
+            $entityManager->wrapInTransaction(function (EntityManagerInterface $entityManager) use ($server, $user, $statAllocator): void {
+                $entityManager->refresh($user, LockMode::PESSIMISTIC_WRITE);
+                $this->initializeMissingStats($entityManager, $server, $user);
+                $entityManager->flush();
+                $statAllocator->allocate($user);
+            });
+        }
 
         return $this->json([
             'user' => $this->userPayload($entityManager, $user),
