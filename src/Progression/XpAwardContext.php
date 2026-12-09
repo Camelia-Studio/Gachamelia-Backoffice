@@ -6,12 +6,16 @@ namespace App\Progression;
 
 final readonly class XpAwardContext
 {
+    /** α en centièmes ; doit diviser 10 000. */
+    private const int MENTION_PENALTY_ALPHA = 50;
+
     /** @param list<string> $roleIds */
     private function __construct(
         private bool $boosting,
         private array $roleIds,
         private ?int $messageLength,
         private ?int $channelMessageCount,
+        private bool $mentionPenalty,
     ) {
     }
 
@@ -22,7 +26,8 @@ final readonly class XpAwardContext
         $roleIds = $payload['role_ids'] ?? [];
         $length = $payload['message_length'] ?? null;
         $count = $payload['channel_message_count'] ?? null;
-        if (!\is_bool($boosting) || !\is_array($roleIds) || !array_is_list($roleIds)) {
+        $mentionPenalty = $payload['mention_penalty'] ?? false;
+        if (!\is_bool($boosting) || !\is_bool($mentionPenalty) || !\is_array($roleIds) || !array_is_list($roleIds)) {
             return null;
         }
         foreach ($roleIds as $roleId) {
@@ -34,11 +39,11 @@ final readonly class XpAwardContext
             if (!\is_int($length) || $length < 1 || !\is_int($count) || $count < 0) {
                 return null;
             }
-        } elseif (null !== $length || null !== $count) {
+        } elseif (null !== $length || null !== $count || $mentionPenalty) {
             return null;
         }
 
-        return new self($boosting, $roleIds, $length, $count);
+        return new self($boosting, $roleIds, $length, $count, $mentionPenalty);
     }
 
     /** @param list<array{role_id: string, bonus_cents: int}> $roleBonuses */
@@ -55,8 +60,10 @@ final readonly class XpAwardContext
         }
         $coefficient += ($this->boosting ? 150 : 0) + $roleBonus;
 
-        $whole = intdiv($base, 100);
-        $remainder = intdiv(($base % 100) * $coefficient + 50, 100);
+        // α s'applique au gain total, arrondi une seule fois : base × coefficient / 100 × α / 100.
+        $divisor = $this->mentionPenalty ? intdiv(100 * 100, self::MENTION_PENALTY_ALPHA) : 100;
+        $whole = intdiv($base, $divisor);
+        $remainder = intdiv(($base % $divisor) * $coefficient + intdiv($divisor, 2), $divisor);
         if ($whole > intdiv(PHP_INT_MAX - $remainder, $coefficient)) {
             throw new \DomainException('xp_gain_out_of_range');
         }
