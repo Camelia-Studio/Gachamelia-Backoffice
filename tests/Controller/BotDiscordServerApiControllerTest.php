@@ -1074,6 +1074,25 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
         // Le haut-fait survit au départ du joueur.
         $this->connection()->delete('users', ['discord_id' => '43']);
         self::assertSame([2, 7, '43', 'Borée'], array_values(array_intersect_key($records()['total_xp'][1], ['position' => true, 'value' => true, 'user_discord_id' => true, 'player_name' => true])));
+
+        // La synchronisation du serveur reconstitue le tableau depuis le journal, sans rien dégrader.
+        $syncServer = static function () use ($client, $headers): void {
+            $client->request('POST', '/api/discord-servers', server: $headers, content: json_encode(['discord_id' => '123456789', 'name' => 'Serveur Test'], JSON_THROW_ON_ERROR));
+            self::assertResponseIsSuccessful();
+        };
+        $before = $records();
+        $syncServer();
+        self::assertSame($before, $records());
+
+        $this->connection()->executeStatement('DELETE FROM progression_records');
+        $syncServer();
+        $rebuilt = $records();
+        self::assertSame([[1, 21, '42']], array_map(static fn (array $record): array => [$record['position'], $record['value'], $record['user_discord_id']], $rebuilt['total_xp']));
+        self::assertSame(3, $rebuilt['daily_average_xp'][0]['value']);
+        self::assertSame('42', $rebuilt['rank_1_to_2'][0]['user_discord_id']);
+        self::assertNull($rebuilt['total_xp'][0]['player_name']);
+        $syncServer();
+        self::assertSame($rebuilt, $records());
     }
 
     private function requestAccessToken(KernelBrowser $client): string

@@ -600,13 +600,7 @@ Les durées sont mesurées dans le journal de progression. Le passage 1★ → 2
 
 Toutes les catégories sont présentes, dans l’ordre du tableau ci-dessus, même vides. `player_name` vaut `null` tant que le bot n’a pas envoyé de `display_name` pour ce joueur. Un haut-fait reste au tableau après le départ du joueur.
 
-Pour reconstituer le tableau depuis le journal existant, par exemple après le déploiement :
-
-```bash
-php bin/console app:progression-records:rebuild
-```
-
-Les pseudos se remplissent ensuite au prochain gain d’XP de chaque joueur.
+Chaque appel à `POST /api/discord-servers` reconstitue aussi le tableau du serveur depuis les totaux et tout le journal de progression. La fusion est idempotente : un haut-fait n’est jamais dégradé et les pseudos connus sont gardés. Le tableau se remplit donc avec l’historique au premier démarrage du bot après le déploiement, sans commande à lancer. Les pseudos des hauts-faits reconstitués se remplissent au prochain gain d’XP de chaque joueur. Un échec de reconstruction est journalisé et n’empêche pas la synchronisation du serveur.
 
 ### Attribution des stats
 

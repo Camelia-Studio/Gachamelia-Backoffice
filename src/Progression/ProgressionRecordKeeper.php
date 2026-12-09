@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Progression;
 
 use App\Entity\DailyXp;
+use App\Entity\DiscordServer;
 use App\Entity\GachaUser;
 use App\Entity\ProgressionEvent;
 use App\Entity\ProgressionRecord;
@@ -35,16 +36,12 @@ final readonly class ProgressionRecordKeeper
      * du gain d'XP, pour que le journal du jour soit lisible.
      *
      * @param bool $passages recalculer aussi les passages de palier (après un changement de rang ou une constellation)
-     * @param bool $history  chercher le meilleur pic de moyenne journalière dans tout le journal (reconstruction)
      */
-    public function record(GachaUser $user, ?string $playerName = null, bool $passages = false, bool $history = false): void
+    public function record(GachaUser $user, ?string $playerName = null, bool $passages = false): void
     {
         $now = new \DateTimeImmutable('now', new \DateTimeZone(self::TIMEZONE));
-        $candidates = [];
-        if ($user->totalXp() > 0) {
-            $candidates[ProgressionRecordCategory::TotalXp->value] = [$user->totalXp(), $now];
-        }
-        $average = $history ? self::bestDailyAverage($this->dailyXp($user)) : $this->currentDailyAverage($user, $now);
+        $candidates = $this->totalCandidate($user, $now);
+        $average = $this->currentDailyAverage($user, $now);
         if (null !== $average) {
             $candidates[ProgressionRecordCategory::DailyAverageXp->value] = $average;
         }
@@ -52,26 +49,87 @@ final readonly class ProgressionRecordKeeper
             $candidates += self::passages($this->events($user), $user->createdAt());
         }
 
-        // Un seul gain à la fois par serveur : le top 5 est partagé entre ses joueurs.
-        $this->entityManager->lock($user->server(), LockMode::PESSIMISTIC_WRITE);
+        $this->apply($user->server(), [[$user, $playerName, $candidates]]);
+    }
+
+    /**
+     * Recalcule le tableau du serveur depuis les totaux et tout le journal, en fusionnant avec l'existant :
+     * un haut-fait n'est jamais dégradé et les pseudos connus sont gardés. Relancer ne change donc rien.
+     * À appeler dans une transaction.
+     */
+    public function rebuild(DiscordServer $server): void
+    {
+        $now = new \DateTimeImmutable('now', new \DateTimeZone(self::TIMEZONE));
+        $days = [];
+        foreach ($this->entityManager->getRepository(DailyXp::class)->findBy(['server' => $server], ['day' => 'ASC']) as $daily) {
+            $days[spl_object_id($daily->user())][] = ['day' => $daily->day(), 'xp' => $daily->messageXp() + $daily->voiceXp()];
+        }
+        $events = [];
+        foreach ($this->entityManager->getRepository(ProgressionEvent::class)->findBy(
+            ['server' => $server, 'type' => [ProgressionEventType::Rank, ProgressionEventType::Constellation]],
+            ['id' => 'ASC'],
+        ) as $event) {
+            $events[spl_object_id($event->user())][] = $event;
+        }
+
+        $entries = [];
+        foreach ($this->entityManager->getRepository(GachaUser::class)->findBy(['server' => $server], ['id' => 'ASC']) as $user) {
+            $candidates = $this->totalCandidate($user, $now);
+            $average = self::bestDailyAverage($days[spl_object_id($user)] ?? []);
+            if (null !== $average) {
+                $candidates[ProgressionRecordCategory::DailyAverageXp->value] = $average;
+            }
+            $candidates += self::passages($events[spl_object_id($user)] ?? [], $user->createdAt());
+            $entries[] = [$user, null, $candidates];
+        }
+
+        $this->apply($server, $entries);
+    }
+
+    /**
+     * @param list<array{GachaUser, ?string, array<string, array{int, \DateTimeImmutable}>}> $entries joueur, pseudo et valeurs à soumettre
+     */
+    private function apply(DiscordServer $server, array $entries): void
+    {
+        // Une seule mise à jour à la fois par serveur : le top 5 est partagé entre ses joueurs.
+        $this->entityManager->lock($server, LockMode::PESSIMISTIC_WRITE);
         $byCategory = [];
-        foreach ($this->entityManager->getRepository(ProgressionRecord::class)->findBy(['server' => $user->server()]) as $record) {
-            if ($record->userDiscordId() === $user->discordId()) {
-                $record->refreshPlayer($user, $playerName);
-                // Pseudo déjà connu par un autre haut-fait, pour les gains envoyés sans pseudo.
-                $playerName ??= $record->playerName();
-            }
+        $knownNames = [];
+        foreach ($this->entityManager->getRepository(ProgressionRecord::class)->findBy(['server' => $server]) as $record) {
             $byCategory[$record->category()->value][] = $record;
-        }
-        foreach ($candidates as $category => [$value, $achievedAt]) {
-            $change = self::submit($byCategory[$category] ?? [], $user, ProgressionRecordCategory::from($category), $value, $achievedAt, $playerName);
-            if ($change['added'] instanceof ProgressionRecord) {
-                $this->entityManager->persist($change['added']);
-            }
-            foreach ($change['removed'] as $removed) {
-                $this->entityManager->remove($removed);
+            if (null !== $record->playerName()) {
+                $knownNames[$record->userDiscordId()] = $record->playerName();
             }
         }
+
+        foreach ($entries as [$user, $playerName, $candidates]) {
+            foreach ($byCategory as $records) {
+                foreach ($records as $record) {
+                    if ($record->userDiscordId() === $user->discordId()) {
+                        $record->refreshPlayer($user, $playerName);
+                    }
+                }
+            }
+            // Pseudo déjà connu par un autre haut-fait, pour les gains envoyés sans pseudo.
+            $playerName ??= $knownNames[$user->discordId()] ?? null;
+            foreach ($candidates as $category => [$value, $achievedAt]) {
+                $change = self::submit($byCategory[$category] ?? [], $user, ProgressionRecordCategory::from($category), $value, $achievedAt, $playerName);
+                if ($change['added'] instanceof ProgressionRecord) {
+                    $this->entityManager->persist($change['added']);
+                    $byCategory[$category][] = $change['added'];
+                }
+                foreach ($change['removed'] as $removed) {
+                    $this->entityManager->remove($removed);
+                    $byCategory[$category] = array_values(array_filter($byCategory[$category], static fn (ProgressionRecord $record): bool => $record !== $removed));
+                }
+            }
+        }
+    }
+
+    /** @return array<string, array{int, \DateTimeImmutable}> */
+    private function totalCandidate(GachaUser $user, \DateTimeImmutable $now): array
+    {
+        return $user->totalXp() > 0 ? [ProgressionRecordCategory::TotalXp->value => [$user->totalXp(), $now]] : [];
     }
 
     /**
@@ -202,17 +260,6 @@ final readonly class ProgressionRecordKeeper
         $average = self::dailyAverage((int) $row['xp'], $firstDay, $now);
 
         return null === $average ? null : [$average, $now];
-    }
-
-    /** @return list<array{day: \DateTimeImmutable, xp: int}> */
-    private function dailyXp(GachaUser $user): array
-    {
-        $days = [];
-        foreach ($this->entityManager->getRepository(DailyXp::class)->findBy(['user' => $user], ['day' => 'ASC']) as $daily) {
-            $days[] = ['day' => $daily->day(), 'xp' => $daily->messageXp() + $daily->voiceXp()];
-        }
-
-        return $days;
     }
 
     /** @return list<ProgressionEvent> */

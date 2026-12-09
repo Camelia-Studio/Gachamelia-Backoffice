@@ -17,6 +17,7 @@ use App\Entity\WelcomeMessage;
 use App\Enum\ProgressionRecordCategory;
 use App\Progression\ProgressionRecordKeeper;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -72,7 +73,7 @@ final class ApiDiscordServerController extends AbstractController
     }
 
     #[Route('/api/discord-servers', name: 'api_discord_servers_upsert', methods: ['POST'])]
-    public function upsert(Request $request, EntityManagerInterface $entityManager): JsonResponse
+    public function upsert(Request $request, EntityManagerInterface $entityManager, ProgressionRecordKeeper $records, LoggerInterface $logger): JsonResponse
     {
         $payload = $this->jsonPayload($request);
         if (null === $payload) {
@@ -100,9 +101,18 @@ final class ApiDiscordServerController extends AbstractController
 
         $entityManager->flush();
 
-        return $this->json([
-            'server' => $this->serverPayload($server),
-        ], $created ? Response::HTTP_CREATED : Response::HTTP_OK);
+        // Le bot rafraîchit chaque serveur au démarrage : on en profite pour reconstituer les hauts-faits
+        // depuis le journal. La fusion est idempotente ; un échec ne doit pas bloquer la synchronisation.
+        $payload = ['server' => $this->serverPayload($server)];
+        try {
+            $entityManager->wrapInTransaction(static function () use ($records, $server): void {
+                $records->rebuild($server);
+            });
+        } catch (\Throwable $exception) {
+            $logger->error('Reconstruction des hauts-faits impossible pour le serveur {server}.', ['server' => $server->discordId(), 'exception' => $exception]);
+        }
+
+        return $this->json($payload, $created ? Response::HTTP_CREATED : Response::HTTP_OK);
     }
 
     #[Route('/api/discord-servers/{discordId}/settings', name: 'api_discord_servers_settings_update', methods: ['PATCH'])]
