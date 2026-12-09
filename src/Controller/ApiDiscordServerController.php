@@ -9,11 +9,15 @@ use App\Entity\ByeMessage;
 use App\Entity\CharacterRole;
 use App\Entity\DiscordServer;
 use App\Entity\Element;
+use App\Entity\ProgressionRecord;
 use App\Entity\Rank;
 use App\Entity\RoleStat;
 use App\Entity\Stat;
 use App\Entity\WelcomeMessage;
+use App\Enum\ProgressionRecordCategory;
+use App\Progression\ProgressionRecordKeeper;
 use Doctrine\ORM\EntityManagerInterface;
+use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
@@ -41,8 +45,35 @@ final class ApiDiscordServerController extends AbstractController
         ]);
     }
 
+    #[Route('/api/discord-servers/{discordId}/progression-records', name: 'api_discord_servers_progression_records', methods: ['GET'])]
+    public function progressionRecords(string $discordId, EntityManagerInterface $entityManager): JsonResponse
+    {
+        $server = $entityManager->getRepository(DiscordServer::class)->findOneBy(['discordId' => $discordId]);
+        if (!$server instanceof DiscordServer) {
+            return $this->json(['error' => 'server_not_found'], Response::HTTP_NOT_FOUND);
+        }
+
+        $byCategory = array_fill_keys(array_map(static fn (ProgressionRecordCategory $category): string => $category->value, ProgressionRecordCategory::cases()), []);
+        foreach ($entityManager->getRepository(ProgressionRecord::class)->findBy(['server' => $server]) as $record) {
+            $byCategory[$record->category()->value][] = $record;
+        }
+        $records = [];
+        foreach ($byCategory as $category => $categoryRecords) {
+            usort($categoryRecords, ProgressionRecord::compare(...));
+            $records[$category] = array_map(static fn (ProgressionRecord $record, int $index): array => [
+                'position' => $index + 1,
+                'value' => $record->value(),
+                'user_discord_id' => $record->userDiscordId(),
+                'player_name' => $record->playerName(),
+                'achieved_at' => ProgressionRecordKeeper::localTime($record->achievedAt())->format(\DateTimeInterface::ATOM),
+            ], $categoryRecords, array_keys($categoryRecords));
+        }
+
+        return $this->json(['records' => $records]);
+    }
+
     #[Route('/api/discord-servers', name: 'api_discord_servers_upsert', methods: ['POST'])]
-    public function upsert(Request $request, EntityManagerInterface $entityManager): JsonResponse
+    public function upsert(Request $request, EntityManagerInterface $entityManager, ProgressionRecordKeeper $records, LoggerInterface $logger): JsonResponse
     {
         $payload = $this->jsonPayload($request);
         if (null === $payload) {
@@ -70,9 +101,18 @@ final class ApiDiscordServerController extends AbstractController
 
         $entityManager->flush();
 
-        return $this->json([
-            'server' => $this->serverPayload($server),
-        ], $created ? Response::HTTP_CREATED : Response::HTTP_OK);
+        // Le bot rafraîchit chaque serveur au démarrage : on en profite pour reconstituer les hauts-faits
+        // depuis le journal. La fusion est idempotente ; un échec ne doit pas bloquer la synchronisation.
+        $payload = ['server' => $this->serverPayload($server)];
+        try {
+            $entityManager->wrapInTransaction(static function () use ($records, $server): void {
+                $records->rebuild($server);
+            });
+        } catch (\Throwable $exception) {
+            $logger->error('Reconstruction des hauts-faits impossible pour le serveur {server}.', ['server' => $server->discordId(), 'exception' => $exception]);
+        }
+
+        return $this->json($payload, $created ? Response::HTTP_CREATED : Response::HTTP_OK);
     }
 
     #[Route('/api/discord-servers/{discordId}/settings', name: 'api_discord_servers_settings_update', methods: ['PATCH'])]

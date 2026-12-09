@@ -102,6 +102,11 @@ class GachaUser
         return $this->constellations;
     }
 
+    public function createdAt(): \DateTimeImmutable
+    {
+        return $this->createdAt;
+    }
+
     public function addProgressionXp(int $amount): void
     {
         if ($amount <= 0 || $this->progressionXp > PHP_INT_MAX - $amount || $this->totalXp > PHP_INT_MAX - $amount) {

@@ -542,9 +542,12 @@ Content-Type: application/json
   "channel_message_count": 120,
   "mention_penalty": false,
   "boosting": true,
-  "role_ids": ["234567891", "345678912"]
+  "role_ids": ["234567891", "345678912"],
+  "display_name": "Astrée"
 }
 ```
+
+`display_name` est optionnel : c’est le pseudo du membre sur le serveur (1 à 100 caractères, espaces aux extrémités retirés). L’API le conserve avec les hauts-faits du joueur, pour qu’ils restent lisibles après son départ.
 
 Le bot vérifie l’éligibilité Discord. Il envoie la longueur en points de code Unicode après suppression des espaces aux extrémités, ainsi que le nombre de messages précédents dans les 168 dernières heures. Le nombre peut être plafonné à 286, où le coefficient atteint son minimum.
 
@@ -557,6 +560,47 @@ Pour une période vocale, envoyer `source: "voice"` avec le salon, le statut de 
 La réponse contient `progression` (`gain`, `rank_ups`, `new_constellations`, `quarter`) et `user`. Pendant la mise à jour des deux services, les requêtes historiques qui envoient uniquement `source` et `channel_id` conservent les gains de base.
 
 Quand le gain fait franchir un quart de palier, une rareté ou une constellation, `user.stats` contient déjà les points de stats correspondants.
+
+### Hauts-faits de progression
+
+```http
+GET /api/discord-servers/{discordId}/progression-records
+Authorization: Bearer <token>
+```
+
+Chaque gain d’XP met à jour le tableau des hauts-faits du serveur. L’API garde le top 5 de chaque catégorie, avec une ligne au plus par joueur :
+
+| Catégorie | Valeur | Meilleur |
+| --- | --- | --- |
+| `total_xp` | XP totale | la plus haute |
+| `daily_average_xp` | XP cumulée ÷ jours écoulés depuis le premier jour de gain, à partir du 7e jour | la plus haute |
+| `rank_1_to_2`, `rank_2_to_3`, `rank_3_to_4`, `rank_4_to_5` | durée du passage de rang, en secondes | la plus courte |
+| `rank_5_to_constellation_1` | durée entre le 5★ et ✪1, en secondes | la plus courte |
+| `constellation_1_to_2` … `constellation_4_to_5` | durée entre deux constellations, en secondes | la plus courte |
+
+Les durées sont mesurées dans le journal de progression. Le passage 1★ → 2★ part de la création de la fiche. Un passage dont le départ n’est pas journalisé (rang posé à la main, passage antérieur au journal) n’est pas classé. À égalité, le haut-fait le plus ancien passe devant.
+
+```json
+{
+  "records": {
+    "total_xp": [
+      {
+        "position": 1,
+        "value": 18250,
+        "user_discord_id": "42",
+        "player_name": "Astrée",
+        "achieved_at": "2026-12-09T12:38:46+01:00"
+      }
+    ],
+    "daily_average_xp": [],
+    "rank_1_to_2": []
+  }
+}
+```
+
+Toutes les catégories sont présentes, dans l’ordre du tableau ci-dessus, même vides. `player_name` vaut `null` tant que le bot n’a pas envoyé de `display_name` pour ce joueur. Un haut-fait reste au tableau après le départ du joueur.
+
+Chaque appel à `POST /api/discord-servers` reconstitue aussi le tableau du serveur depuis les totaux et tout le journal de progression. La fusion est idempotente : un haut-fait n’est jamais dégradé et les pseudos connus sont gardés. Le tableau se remplit donc avec l’historique au premier démarrage du bot après le déploiement, sans commande à lancer. Les pseudos des hauts-faits reconstitués se remplissent au prochain gain d’XP de chaque joueur. Un échec de reconstruction est journalisé et n’empêche pas la synchronisation du serveur.
 
 ### Attribution des stats
 

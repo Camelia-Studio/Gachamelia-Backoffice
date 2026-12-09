@@ -9,10 +9,12 @@ use App\Entity\CharacterRole;
 use App\Entity\DiscordServer;
 use App\Entity\Element;
 use App\Entity\GachaUser;
+use App\Entity\ProgressionRecord;
 use App\Entity\Rank;
 use App\Entity\Stat;
 use App\Entity\UserStat;
 use App\Progression\ElementGranter;
+use App\Progression\ProgressionRecordKeeper;
 use App\Progression\ProgressionService;
 use App\Progression\StatAllocator;
 use App\Progression\XpAwardContext;
@@ -27,13 +29,19 @@ use Symfony\Component\Routing\Attribute\Route;
 final class ApiDiscordServerUserController extends AbstractController
 {
     #[Route('/api/discord-servers/{discordId}/users/{userDiscordId}/xp', name: 'api_discord_server_user_grant_xp', methods: ['POST'])]
-    public function grantXp(string $discordId, string $userDiscordId, Request $request, EntityManagerInterface $entityManager, ProgressionService $progression, StatAllocator $statAllocator, ElementGranter $elementGranter): JsonResponse
+    public function grantXp(string $discordId, string $userDiscordId, Request $request, EntityManagerInterface $entityManager, ProgressionService $progression, StatAllocator $statAllocator, ElementGranter $elementGranter, ProgressionRecordKeeper $records): JsonResponse
     {
         $payload = $this->jsonPayload($request);
         if (null === $payload || !\is_string($payload['source'] ?? null) || !\in_array($payload['source'], ['message', 'voice'], true)
             || !\is_string($payload['channel_id'] ?? null) || !preg_match('/^[0-9]{1,32}$/D', $payload['channel_id'])) {
             return $this->json(['error' => 'invalid_payload'], Response::HTTP_BAD_REQUEST);
         }
+        $displayName = $payload['display_name'] ?? null;
+        if (null !== $displayName && (!\is_string($displayName) || '' === trim($displayName)
+            || mb_strlen(trim($displayName)) > ProgressionRecord::PLAYER_NAME_MAX_LENGTH)) {
+            return $this->json(['error' => 'invalid_payload'], Response::HTTP_BAD_REQUEST);
+        }
+        $displayName = null === $displayName ? null : trim($displayName);
         $contextFields = array_intersect_key($payload, array_flip(['boosting', 'role_ids', 'message_length', 'channel_message_count', 'mention_penalty']));
         $context = [] === $contextFields ? null : XpAwardContext::fromPayload($payload['source'], $contextFields);
         if ([] !== $contextFields && !$context instanceof XpAwardContext) {
@@ -65,6 +73,10 @@ final class ApiDiscordServerUserController extends AbstractController
             $elementGranter->grantForProgression($user, $result['rank_ups'], $result['new_constellations']);
             $statAllocator->allocate($user);
             $entityManager->flush();
+            if ($result['gain'] > 0) {
+                $records->record($user, $displayName, [] !== $result['rank_ups'] || $result['new_constellations'] > 0);
+                $entityManager->flush();
+            }
             $entityManager->commit();
 
             return $this->json(['progression' => $result, 'user' => $this->userPayload($entityManager, $user)]);
