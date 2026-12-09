@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Tests\Controller;
 
+use App\Enum\ProgressionRecordCategory;
 use App\Tests\Support\DatabaseResetter;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -988,6 +989,91 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
         $this->connection()->update('users', ['rank_id' => $catalogue['rank_id']], ['id' => $userId]);
         $this->connection()->delete('ranks', ['id' => $rankIds[1]]);
         self::assertSame(['rank_id' => null, 'rank_name' => '2★'], array_intersect_key($journal()[2], ['rank_id' => true, 'rank_name' => true]));
+    }
+
+    public function testXpGrantsKeepProgressionRecords(): void
+    {
+        $client = self::createClient();
+        $this->resetDatabase();
+        $catalogue = $this->seedRuntimeCatalogue();
+        $rankIds = [$catalogue['rank_id']];
+        for ($tier = 2; $tier <= 5; ++$tier) {
+            $this->connection()->insert('ranks', [
+                'server_id' => $catalogue['server_id'],
+                'discord_id' => 'rank-tier-'.$tier,
+                'name' => $tier.'★',
+                'percentage' => 0,
+                'bye_title' => null,
+                'is_staff' => 0,
+                'created_at' => '2026-07-06 10:00:00',
+                'updated_at' => '2026-07-06 10:00:00',
+            ]);
+            $rankIds[] = (int) $this->connection()->lastInsertId();
+        }
+        $this->connection()->update('discord_servers', ['progression_settings' => json_encode([
+            'rank_ids' => $rankIds,
+            'thresholds' => [10, 100, 100, 100],
+            'quarter_percentages' => [20, 40, 60, 80],
+            'constellation_threshold' => 1000,
+            'message_xp' => 7,
+            'voice_xp' => 15,
+            'voice_interval_minutes' => 5,
+            'message_channel_ids' => ['111'],
+            'voice_channel_ids' => ['222'],
+        ], JSON_THROW_ON_ERROR)], ['id' => $catalogue['server_id']]);
+
+        $token = $this->requestAccessToken($client);
+        $headers = ['HTTP_AUTHORIZATION' => 'Bearer '.$token, 'CONTENT_TYPE' => 'application/json'];
+        foreach (['42', '43'] as $userDiscordId) {
+            $client->request('PUT', '/api/discord-servers/123456789/users/'.$userDiscordId, server: $headers, content: '{}');
+            self::assertResponseStatusCodeSame(Response::HTTP_CREATED);
+        }
+        $awardXp = static function (string $userDiscordId, array $extra = []) use ($client, $headers): void {
+            $client->request('POST', '/api/discord-servers/123456789/users/'.$userDiscordId.'/xp', server: $headers, content: json_encode(
+                ['source' => 'message', 'channel_id' => '111'] + $extra,
+                JSON_THROW_ON_ERROR,
+            ));
+        };
+        $records = function () use ($client, $headers): array {
+            $client->request('GET', '/api/discord-servers/123456789/progression-records', server: $headers);
+            self::assertResponseIsSuccessful();
+
+            return $this->jsonPayload($client)['records'];
+        };
+
+        foreach (['', '   ', str_repeat('a', 101), 42] as $invalidName) {
+            $awardXp('42', ['display_name' => $invalidName]);
+            self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
+        }
+        $awardXp('42', ['display_name' => ' Astrée ']);
+        self::assertResponseIsSuccessful();
+        $awardXp('42');
+        self::assertResponseIsSuccessful();
+        $awardXp('43', ['display_name' => 'Borée']);
+        self::assertResponseIsSuccessful();
+
+        $snapshot = $records();
+        self::assertSame(array_map(static fn (ProgressionRecordCategory $category): string => $category->value, ProgressionRecordCategory::cases()), array_keys($snapshot));
+        self::assertSame(
+            [[1, 14, '42', 'Astrée'], [2, 7, '43', 'Borée']],
+            array_map(static fn (array $record): array => [$record['position'], $record['value'], $record['user_discord_id'], $record['player_name']], $snapshot['total_xp']),
+        );
+        self::assertCount(1, $snapshot['rank_1_to_2']);
+        self::assertSame('42', $snapshot['rank_1_to_2'][0]['user_discord_id']);
+        self::assertIsInt($snapshot['rank_1_to_2'][0]['value']);
+        self::assertSame([], $snapshot['daily_average_xp']);
+
+        // Une semaine après le premier gain, la moyenne journalière entre au tableau.
+        $user42 = (int) $this->connection()->fetchOne('SELECT id FROM users WHERE discord_id = ?', ['42']);
+        $sixDaysAgo = new \DateTimeImmutable('-6 days', new \DateTimeZone('Europe/Paris'));
+        $this->connection()->update('user_daily_xp', ['day' => $sixDaysAgo->format('Y-m-d')], ['user_id' => $user42]);
+        $awardXp('42');
+        self::assertResponseIsSuccessful();
+        self::assertSame([3, '42', 'Astrée'], array_values(array_intersect_key($records()['daily_average_xp'][0], ['value' => true, 'user_discord_id' => true, 'player_name' => true])));
+
+        // Le haut-fait survit au départ du joueur.
+        $this->connection()->delete('users', ['discord_id' => '43']);
+        self::assertSame([2, 7, '43', 'Borée'], array_values(array_intersect_key($records()['total_xp'][1], ['position' => true, 'value' => true, 'user_discord_id' => true, 'player_name' => true])));
     }
 
     private function requestAccessToken(KernelBrowser $client): string

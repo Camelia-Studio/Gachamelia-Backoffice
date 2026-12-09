@@ -9,10 +9,13 @@ use App\Entity\ByeMessage;
 use App\Entity\CharacterRole;
 use App\Entity\DiscordServer;
 use App\Entity\Element;
+use App\Entity\ProgressionRecord;
 use App\Entity\Rank;
 use App\Entity\RoleStat;
 use App\Entity\Stat;
 use App\Entity\WelcomeMessage;
+use App\Enum\ProgressionRecordCategory;
+use App\Progression\ProgressionRecordKeeper;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
@@ -39,6 +42,33 @@ final class ApiDiscordServerController extends AbstractController
             'validation' => $catalogValidator->validateServer($server)->toArray(),
             'catalogue' => $this->cataloguePayload($entityManager, $server, $request->query->getBoolean('message_xp_filters')),
         ]);
+    }
+
+    #[Route('/api/discord-servers/{discordId}/progression-records', name: 'api_discord_servers_progression_records', methods: ['GET'])]
+    public function progressionRecords(string $discordId, EntityManagerInterface $entityManager): JsonResponse
+    {
+        $server = $entityManager->getRepository(DiscordServer::class)->findOneBy(['discordId' => $discordId]);
+        if (!$server instanceof DiscordServer) {
+            return $this->json(['error' => 'server_not_found'], Response::HTTP_NOT_FOUND);
+        }
+
+        $byCategory = array_fill_keys(array_map(static fn (ProgressionRecordCategory $category): string => $category->value, ProgressionRecordCategory::cases()), []);
+        foreach ($entityManager->getRepository(ProgressionRecord::class)->findBy(['server' => $server]) as $record) {
+            $byCategory[$record->category()->value][] = $record;
+        }
+        $records = [];
+        foreach ($byCategory as $category => $categoryRecords) {
+            usort($categoryRecords, ProgressionRecord::compare(...));
+            $records[$category] = array_map(static fn (ProgressionRecord $record, int $index): array => [
+                'position' => $index + 1,
+                'value' => $record->value(),
+                'user_discord_id' => $record->userDiscordId(),
+                'player_name' => $record->playerName(),
+                'achieved_at' => ProgressionRecordKeeper::localTime($record->achievedAt())->format(\DateTimeInterface::ATOM),
+            ], $categoryRecords, array_keys($categoryRecords));
+        }
+
+        return $this->json(['records' => $records]);
     }
 
     #[Route('/api/discord-servers', name: 'api_discord_servers_upsert', methods: ['POST'])]
