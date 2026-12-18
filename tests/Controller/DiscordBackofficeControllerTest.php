@@ -618,7 +618,7 @@ final class DiscordBackofficeControllerTest extends WebTestCase
         ]);
 
         self::assertResponseRedirects('/app/serveurs/admin/configuration/settings');
-        self::assertEquals([
+        self::assertSame([
             'welcome_channel_id' => '444444444444444444',
             'bye_channel_id' => '555555555555555555',
             'staff_role_id' => '666666666666666666',
@@ -641,7 +641,7 @@ final class DiscordBackofficeControllerTest extends WebTestCase
             'quick_leave_delay_minutes' => '500',
         ]);
 
-        self::assertEquals([
+        self::assertSame([
             'quick_leave_filter_enabled' => 0,
             'quick_leave_delay_minutes' => 60,
         ], $this->connection()->fetchAssociative(
