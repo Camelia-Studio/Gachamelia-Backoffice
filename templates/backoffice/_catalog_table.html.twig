@@ -13,7 +13,8 @@
 {% set entries = active_section == 'settings' ? [
     {id: 'welcome', label: 'Salon d’arrivée', value: catalog.settings.welcome_channel_id ? discord_resource_labels.channels[catalog.settings.welcome_channel_id]|default(catalog.settings.welcome_channel_id) : 'Non configuré'},
     {id: 'bye', label: 'Salon de départ', value: catalog.settings.bye_channel_id ? discord_resource_labels.channels[catalog.settings.bye_channel_id]|default(catalog.settings.bye_channel_id) : 'Non configuré'},
-    {id: 'staff', label: 'Rôle staff', value: catalog.settings.staff_role_id ? discord_resource_labels.roles[catalog.settings.staff_role_id]|default(catalog.settings.staff_role_id) : 'Non configuré'}
+    {id: 'staff', label: 'Rôle staff', value: catalog.settings.staff_role_id ? discord_resource_labels.roles[catalog.settings.staff_role_id]|default(catalog.settings.staff_role_id) : 'Non configuré'},
+    {id: 'quick-leave', label: 'Départs rapides', value: catalog.settings.quick_leave_filter_enabled ? 'Ignorés (délai de ' ~ catalog.settings.quick_leave_delay_minutes ~ ' min)' : 'Désactivé'}
 ] : attribute(catalog, active_section|replace({'-': '_'})) %}
 {% set row_testids = {ranks: 'rank-card', 'role-stats': 'role-stat-card', 'welcome-messages': 'message-card', 'bye-messages': 'message-card', roles: 'role-card', stats: 'stat-card', elements: 'element-card', settings: 'setting-row'} %}
 <section class="bo-panel" data-testid="catalog-list-panel" data-catalog-scope="{{ target_type }}-{{ target_id }}-{{ active_section }}">

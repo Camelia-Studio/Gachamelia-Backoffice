@@ -168,7 +168,9 @@ Réponses :
     "settings": {
       "welcome_channel_id": null,
       "bye_channel_id": null,
-      "staff_role_id": null
+      "staff_role_id": null,
+      "quick_leave_filter_enabled": false,
+      "quick_leave_delay_minutes": 10
     }
   }
 }
@@ -207,7 +209,9 @@ Réponse :
     "settings": {
       "welcome_channel_id": "111111111111111111",
       "bye_channel_id": "222222222222222222",
-      "staff_role_id": "333333333333333333"
+      "staff_role_id": "333333333333333333",
+      "quick_leave_filter_enabled": false,
+      "quick_leave_delay_minutes": 10
     }
   }
 }
@@ -311,7 +315,9 @@ Réponse :
     "settings": {
       "welcome_channel_id": "111111111111111111",
       "bye_channel_id": "222222222222222222",
-      "staff_role_id": "333333333333333333"
+      "staff_role_id": "333333333333333333",
+      "quick_leave_filter_enabled": false,
+      "quick_leave_delay_minutes": 10
     }
   },
   "catalogue": {
@@ -385,6 +391,12 @@ Utilisation actuelle côté bot :
 - `server.settings.bye_channel_id` indique le salon de départ.
 - `server.settings.staff_role_id` indique le rôle Discord qui doit déclencher le
   rang staff côté bot.
+- `server.settings.quick_leave_filter_enabled` active le filtre des départs
+  rapides, réglé depuis le backoffice uniquement (le `PATCH /settings` ne le
+  modifie pas).
+- `server.settings.quick_leave_delay_minutes` (1 à 60, 10 par défaut) est le
+  délai de ce filtre : le bot attend ce délai avant d'annoncer une arrivée, et
+  n'annonce ni l'arrivée ni le départ d'un membre parti avant la fin du délai.
 
 Le bot doit gérer le cas d'un catalogue incomplet : sans rang, rôle ou élément,
 les routes runtime ne peuvent pas initialiser une fiche complète.
@@ -658,7 +670,9 @@ Chaque point va à une stat du rôle du membre, selon les pourcentages rôle/sta
 2. Ajouter le rôle Discord `user.rank.discord_id`.
 3. Retrouver le rang complet dans le catalogue par `user.rank.id`.
 4. Tirer un message dans `rank.welcome_messages`.
-5. Poster dans `server.settings.welcome_channel_id`.
+5. Poster dans `server.settings.welcome_channel_id`. Si
+   `server.settings.quick_leave_filter_enabled` est vrai, attendre
+   `quick_leave_delay_minutes` et ne poster que si le membre est encore là.
 6. Construire l'embed avec `user.rank`, `user.role`, `user.elements`.
 
 ### Départ membre
@@ -667,7 +681,8 @@ Chaque point va à une stat du rôle du membre, selon les pourcentages rôle/sta
    elle n'existait pas.
 2. Retrouver le rang complet dans le catalogue par `user.rank.id`.
 3. Tirer un message dans `rank.bye_messages`.
-4. Poster dans `server.settings.bye_channel_id`.
+4. Poster dans `server.settings.bye_channel_id`, sauf si le filtre des départs
+   rapides est actif et que le membre part avant la fin du délai.
 5. Utiliser `rank.bye_title` comme titre si non-null, sinon le fallback bot.
 
 ### Ajout du rôle staff
