@@ -4,6 +4,7 @@
 #
 #   deploy.sh dry-run <dossier décompressé>   compare avec le serveur, sans rien écrire
 #   deploy.sh deploy  <dossier décompressé>
+#   deploy.sh clean-old                       supprime l'ancienne version gardée en secours
 #
 # La version en ligne n'est remplacée qu'une fois la nouvelle envoyée, migrée et vérifiée.
 # Les migrations déjà passées ne sont pas annulées en cas d'échec.
@@ -19,9 +20,9 @@ OLD_DIR="${SITE_DIR}_old"
 HERE="$(cd "$(dirname "$0")" && pwd)"
 WORK="$(mktemp -d)"
 
-[[ "$MODE" == dry-run || "$MODE" == deploy ]] || { echo "Mode inconnu : '${MODE}'." >&2; exit 2; }
+[[ "$MODE" =~ ^(dry-run|deploy|clean-old)$ ]] || { echo "Mode inconnu : '${MODE}'." >&2; exit 2; }
 [[ "$SITE_DIR" =~ ^[A-Za-z0-9-]+$ ]] || { echo "Nom de dossier invalide : '${SITE_DIR}'." >&2; exit 2; }
-[[ -f "$SOURCE/public/index.php" && -f "$SOURCE/vendor/autoload.php" ]] || { echo "Archive incomplète : '${SOURCE}'." >&2; exit 2; }
+[[ "$MODE" == clean-old ]] || [[ -f "$SOURCE/public/index.php" &&-f "$SOURCE/vendor/autoload.php" ]] || { echo "Archive incomplète : '${SOURCE}'." >&2; exit 2; }
 
 # Lit les commandes lftp sur l'entrée standard. Le mot de passe passe par l'environnement :
 # il n'apparaît ni dans la liste des processus ni dans les messages.
@@ -53,11 +54,36 @@ check_site() {
     echo "$url/ répond correctement."
 }
 
+key="$(openssl rand -hex 32)"
+hash="$(printf %s "$key" | sha256sum | cut -d' ' -f1)"
+sed -e "s/__MIGRATE_KEY_HASH__/$hash/" -e "s/__CURRENT_DIR__/$SITE_DIR/" "$HERE/migrate.php" > "$WORK/migrate.php"
+
+# Dépose migrate.php dans la nouvelle version, l'appelle et affiche le code HTTP.
+run_php() {
+    ftp <<< "put -O $NEW_DIR/public \"$WORK/migrate.php\"" >&2 || { echo 000; return 0; }
+    curl -sS --max-time 330 -X POST -H "X-Migrate-Key: $key" -H "X-Migrate-Action: $1" \
+        -o "$WORK/migrate.log" -w '%{http_code}' "$SITE_ROOT_URL/$NEW_DIR/migrate.php" || true
+}
+
+# Le .env.local part en premier : sans le .htaccess, il serait lisible depuis le web.
+# PHP supprime ensuite ses fichiers de cache, que le compte FTP n'a pas toujours le droit de supprimer.
+remove_new_dir() {
+    ftp <<< "rm -f $NEW_DIR/.env.local"
+    run_php clean-new > /dev/null 2>&1 || true
+    ftp <<< "rm -rf $NEW_DIR"
+}
+
+# Passe par migrate.php, donc demande un dossier public/ dans la nouvelle version.
+remove_old_dir() {
+    ftp <<< "rm -f $OLD_DIR/.env.local"
+    run_php clean-old > /dev/null
+    ftp <<< "rm -rf $OLD_DIR"
+}
+
 live=no
 cleanup() {
     local status=$? dirs
     trap - EXIT
-    rm -rf "$WORK"
     if [[ "$MODE" == deploy && "$status" -ne 0 && "$live" == no ]]; then
         echo "Échec du déploiement : remise en état du serveur." >&2
         if dirs="$(remote_dirs)"; then
@@ -66,12 +92,20 @@ cleanup() {
                     || echo "À FAIRE À LA MAIN : renommer $OLD_DIR en $SITE_DIR." >&2
             fi
             if has_dir "$dirs" "$NEW_DIR"; then
-                ftp <<< "rm -rf $NEW_DIR" || echo "À FAIRE À LA MAIN : supprimer $NEW_DIR." >&2
+                remove_new_dir || echo "À FAIRE À LA MAIN : supprimer $NEW_DIR." >&2
             fi
+            echo "Remise en état terminée." >&2
         else
             echo "Serveur FTP injoignable : vérifier à la main $SITE_DIR, $NEW_DIR et $OLD_DIR." >&2
         fi
     fi
+    if [[ "$MODE" == clean-old && "$status" -ne 0 ]]; then
+        echo "Nettoyage interrompu." >&2
+        if dirs="$(remote_dirs)" && has_dir "$dirs" "$NEW_DIR"; then
+            remove_new_dir || echo "À FAIRE À LA MAIN : supprimer $NEW_DIR." >&2
+        fi
+    fi
+    rm -rf "$WORK"
     exit "$status"
 }
 trap cleanup EXIT
@@ -95,32 +129,49 @@ if [[ "$MODE" == dry-run ]]; then
     exit 0
 fi
 
+if [[ "$MODE" == clean-old ]]; then
+    has_dir "$dirs" "$OLD_DIR" || { echo "Aucune ancienne version à supprimer."; exit 0; }
+    # Tant que le site en ligne ne répond pas, l'ancienne version peut encore servir.
+    code="$(http_code "$SITE_ROOT_URL/$SITE_DIR/")"
+    [[ "$code" == 200 ]] || { echo "Le site répond $code : $OLD_DIR est conservé." >&2; exit 1; }
+
+    echo "== Suppression de $OLD_DIR"
+    if has_dir "$dirs" "$NEW_DIR"; then remove_new_dir; fi
+    # Dossier provisoire réduit à migrate.php, pour ne rien déposer dans le site en ligne.
+    ftp <<< "mkdir $NEW_DIR; put -O $NEW_DIR \"$HERE/../../.htaccess\"; mkdir $NEW_DIR/public"
+    remove_old_dir
+    remove_new_dir
+    echo "$OLD_DIR est supprimé."
+    exit 0
+fi
+
 echo "== Envoi dans $NEW_DIR"
-if has_dir "$dirs" "$NEW_DIR"; then ftp <<< "rm -rf $NEW_DIR"; fi
+if has_dir "$dirs" "$NEW_DIR"; then remove_new_dir; fi
 ftp <<< "mirror -R --no-perms --parallel=10 \"$SOURCE\" $NEW_DIR"
 
 echo "== Configuration et migrations"
-key="$(openssl rand -hex 32)"
-hash="$(printf %s "$key" | sha256sum | cut -d' ' -f1)"
-sed -e "s/__MIGRATE_KEY_HASH__/$hash/" -e "s/__CURRENT_DIR__/$SITE_DIR/" "$HERE/migrate.php" > "$WORK/migrate.php"
-ftp <<< "put -O $NEW_DIR/public \"$WORK/migrate.php\""
-code="$(curl -sS --max-time 330 -X POST -H "X-Migrate-Key: $key" -o "$WORK/migrate.log" -w '%{http_code}' "$SITE_ROOT_URL/$NEW_DIR/migrate.php")" || code="${code:-000}"
+# PHP écrit grâce aux droits du groupe : .env.local et var/ sont créés par FTP, puis remplis par PHP.
+: > "$WORK/env"
+ftp <<< "put \"$WORK/env\" -o $NEW_DIR/.env.local; chmod 660 $NEW_DIR/.env.local; mkdir $NEW_DIR/var; chmod 775 $NEW_DIR/var"
+code="$(run_php prepare)"
 if [[ "$code" != 200 ]]; then
     # Les journaux de la CI sont publics : le message complet peut nommer la base et son utilisateur.
-    grep -oE 'SQLSTATE\[[^]]*\]( \[[0-9]+\])?|Version[0-9]+|^Impossible de copier.*' "$WORK/migrate.log" 2>/dev/null | sort -u >&2 || true
+    grep -oE 'SQLSTATE\[[^]]*\]( \[[0-9]+\])?|Version[0-9]+|^Droits insuffisants.*' "$WORK/migrate.log" 2>/dev/null | sort -u >&2 || true
     echo "Échec de la préparation (HTTP $code). Détail dans le journal d'erreurs PHP du serveur." >&2
     exit 1
 fi
 cat "$WORK/migrate.log"
-ftp <<< "rm $NEW_DIR/public/migrate.php"
+ftp <<< "chmod 640 $NEW_DIR/.env.local"
 
 echo "== Vérification de la nouvelle version"
 check_site "$SITE_ROOT_URL/$NEW_DIR"
-# Le cache compilé contient le chemin du dossier provisoire.
-ftp <<< "rm -rf $NEW_DIR/var"
 
 echo "== Mise en ligne"
-if has_dir "$dirs" "$OLD_DIR"; then ftp <<< "rm -rf $OLD_DIR"; fi
+if has_dir "$dirs" "$OLD_DIR"; then remove_old_dir; fi
+# Le cache compilé contient le chemin du dossier provisoire.
+code="$(run_php clean-new)"
+[[ "$code" == 200 ]] || { echo "Échec du vidage de var/ (HTTP $code)." >&2; exit 1; }
+ftp <<< "rm $NEW_DIR/public/migrate.php"
 ftp <<< "mv $SITE_DIR $OLD_DIR; mv $NEW_DIR $SITE_DIR"
 # OPcache sert l'ancien code jusqu'à sa prochaine vérification des fichiers (2 s par défaut).
 sleep 5

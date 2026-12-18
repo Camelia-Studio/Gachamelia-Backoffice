@@ -18,16 +18,25 @@ dans la nouvelle version.
 
 Le workflow **Deploy** se lance à la main pour un tag déjà publié, dans l'un ou l'autre mode.
 
+Le workflow **Clean old version** se lance aussi à la main. Il supprime `gachamelia_old` une
+fois la nouvelle version validée, et refuse si le site en ligne ne répond pas. Le retour en
+arrière décrit plus bas n'est alors plus possible jusqu'au déploiement suivant.
+
 ## Étapes
 
 1. Envoi de la release dans `gachamelia_new`, pendant que le site reste en ligne.
-2. Dépôt de `.gitea/deploy/migrate.php`, protégé par une clé à usage unique. Appelé une fois,
-   il copie le `.env.local` du site en ligne et applique les migrations, puis il est supprimé.
-3. Vérification de l'accueil et d'une feuille de style dans `gachamelia_new`.
-4. Suppression du `gachamelia_old` précédent, puis échange des dossiers.
-5. Nouvelle vérification, puis fermeture de l'accès web à `gachamelia_old`.
+2. Création de `.env.local` (660, puis 640) et de `var/` (775), pour que PHP puisse y écrire :
+   il n'utilise pas le même compte que le FTP, mais partage son groupe.
+3. Dépôt de `.gitea/deploy/migrate.php`, protégé par une clé propre à chaque déploiement.
+   Il copie le `.env.local` du site en ligne et applique les migrations.
+4. Vérification de l'accueil et d'une feuille de style dans `gachamelia_new`.
+5. Suppression du `gachamelia_old` précédent, vidage de `var/`, suppression de `migrate.php`,
+   puis échange des dossiers.
+6. Nouvelle vérification, puis fermeture de l'accès web à `gachamelia_old`.
 
-En cas d'échec avant la fin de l'étape 5, l'ancienne version reste en ligne ou y est remise.
+En cas d'échec avant la fin de la vérification de l'étape 6, l'ancienne version reste en ligne
+ou y est remise. Le nettoyage du serveur peut prendre plusieurs minutes : attendre la fin du
+job avant de le relancer.
 
 ## À savoir
 
