@@ -20,3 +20,23 @@ jobs:
         with:
             app_name: gachamelia-backoffice
             php_version: '8.5'
+
+    # Passage à blanc tant que la variable DEPLOY_MODE du dépôt ne vaut pas « deploy ».
+    deploy:
+        needs: package
+        runs-on: ubuntu-latest
+        timeout-minutes: 60
+        concurrency:
+            group: deploy-production
+            cancel-in-progress: false
+        steps:
+            - uses: actions/checkout@v4
+
+            - run: bash .gitea/deploy/run.sh
+              env:
+                  TAG: ${{ github.ref_name }}
+                  MODE: ${{ vars.DEPLOY_MODE || 'dry-run' }}
+                  RELEASES_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download
+                  FTP_HOST: ${{ secrets.HOST }}
+                  FTP_USERNAME: ${{ secrets.USERNAME }}
+                  FTP_PASSWORD: ${{ secrets.PASSWORD }}
