@@ -1,0 +1,52 @@
+{% import 'backoffice/_icons.html.twig' as icons %}
+
+<aside class="bo-config-side">
+    <div class="bo-identity bo-identity--guild">
+        {% if guild.icon_url %}
+            <img
+                src="{{ guild.icon_url }}"
+                alt="Logo {{ guild.name }}"
+                width="48"
+                height="48"
+                class="bo-guild-icon"
+                loading="lazy"
+            >
+        {% else %}
+            <span class="bo-guild-icon bo-guild-icon--fallback" data-testid="guild-icon-fallback" aria-hidden="true">
+                {{ guild.name|slice(0, 1)|upper }}
+            </span>
+        {% endif %}
+        <div class="bo-guild-text">
+            <p class="bo-identity-name">{{ guild.name }}</p>
+            <p class="bo-identity-sub">{{ guild.active ? 'Serveur actif' : 'Serveur inactif' }}</p>
+        </div>
+    </div>
+
+    <nav class="bo-sidenav" aria-label="Sections du serveur" data-testid="server-sidebar">
+        <div class="bo-sidenav-group">
+            <p class="bo-sidenav-title">Serveur</p>
+            <a
+                href="{{ path('app_character_sheet', { guildId: guild.id }) }}"
+                class="bo-sidenav-link{{ active_page == 'character' ? ' is-active' }}"
+                {% if active_page == 'character' %}aria-current="page"{% endif %}
+            >
+                <span class="bo-sidenav-icon">{{ icons.icon('character') }}</span>
+                <span>Fiche personnage</span>
+            </a>
+            <a
+                href="{{ path('app_progression_records', { guildId: guild.id }) }}"
+                class="bo-sidenav-link{{ active_page == 'records' ? ' is-active' }}"
+                {% if active_page == 'records' %}aria-current="page"{% endif %}
+            >
+                <span class="bo-sidenav-icon">{{ icons.icon('records') }}</span>
+                <span>Hauts-faits</span>
+            </a>
+            {% if guild.canManageConfiguration|default(false) %}
+                <a href="{{ path('app_server_configuration', { guildId: guild.id }) }}" class="bo-sidenav-link">
+                    <span class="bo-sidenav-icon">{{ icons.icon('configuration') }}</span>
+                    <span>Configuration</span>
+                </a>
+            {% endif %}
+        </div>
+    </nav>
+</aside>
