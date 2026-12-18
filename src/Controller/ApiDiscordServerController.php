@@ -234,7 +234,7 @@ final class ApiDiscordServerController extends AbstractController
     }
 
     /**
-     * @return array{discord_id: string, name: string, icon: ?string, settings: array{welcome_channel_id: ?string, bye_channel_id: ?string, staff_role_id: ?string}, lifecycle: array{active: bool, last_seen_at: string, inactive_at: ?string}}
+     * @return array{discord_id: string, name: string, icon: ?string, settings: array{welcome_channel_id: ?string, bye_channel_id: ?string, staff_role_id: ?string, quick_leave_filter_enabled: bool, quick_leave_delay_minutes: int}, lifecycle: array{active: bool, last_seen_at: string, inactive_at: ?string}}
      */
     private function serverPayload(DiscordServer $server): array
     {
@@ -246,6 +246,8 @@ final class ApiDiscordServerController extends AbstractController
                 'welcome_channel_id' => $server->welcomeChannelId(),
                 'bye_channel_id' => $server->byeChannelId(),
                 'staff_role_id' => $server->staffRoleId(),
+                'quick_leave_filter_enabled' => $server->quickLeaveFilterEnabled(),
+                'quick_leave_delay_minutes' => $server->quickLeaveDelayMinutes(),
             ],
             'lifecycle' => [
                 'active' => $server->active(),

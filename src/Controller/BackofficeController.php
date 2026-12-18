@@ -976,6 +976,10 @@ final class BackofficeController extends AbstractController
             $this->optionalDiscordReferenceString($request, 'bye_channel_id'),
             $this->optionalDiscordReferenceString($request, 'staff_role_id'),
         );
+        $server->updateQuickLeaveFilter(
+            $request->request->getBoolean('quick_leave_filter_enabled'),
+            $this->quickLeaveDelayMinutes($request, $server),
+        );
         $entityManager->flush();
 
         return $this->redirectToRoute('app_server_configuration_section', ['guildId' => $guildId, 'section' => 'settings']);
@@ -1249,7 +1253,7 @@ final class BackofficeController extends AbstractController
     }
 
     /**
-     * @return array{welcome_channel_id: ?string, bye_channel_id: ?string, staff_role_id: ?string}
+     * @return array{welcome_channel_id: ?string, bye_channel_id: ?string, staff_role_id: ?string, quick_leave_filter_enabled: bool, quick_leave_delay_minutes: int}
      */
     private function serverSettingsPayload(DiscordServer $server): array
     {
@@ -1257,6 +1261,8 @@ final class BackofficeController extends AbstractController
             'welcome_channel_id' => $server->welcomeChannelId(),
             'bye_channel_id' => $server->byeChannelId(),
             'staff_role_id' => $server->staffRoleId(),
+            'quick_leave_filter_enabled' => $server->quickLeaveFilterEnabled(),
+            'quick_leave_delay_minutes' => $server->quickLeaveDelayMinutes(),
         ];
     }
 
@@ -1600,6 +1606,16 @@ final class BackofficeController extends AbstractController
         $value = trim($value);
 
         return '' !== $value ? $value : null;
+    }
+
+    private function quickLeaveDelayMinutes(Request $request, DiscordServer $server): int
+    {
+        $value = $this->optionalRequestString($request, 'quick_leave_delay_minutes');
+        if (null === $value || 1 !== preg_match('/^\d{1,4}$/', $value)) {
+            return $server->quickLeaveDelayMinutes();
+        }
+
+        return max(DiscordServer::MIN_QUICK_LEAVE_DELAY_MINUTES, min(DiscordServer::MAX_QUICK_LEAVE_DELAY_MINUTES, (int) $value));
     }
 
     private function optionalDiscordReferenceString(Request $request, string $key): ?string

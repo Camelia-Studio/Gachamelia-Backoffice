@@ -58,6 +58,8 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
                     'welcome_channel_id' => null,
                     'bye_channel_id' => null,
                     'staff_role_id' => null,
+                    'quick_leave_filter_enabled' => false,
+                    'quick_leave_delay_minutes' => 10,
                 ],
             ],
         ]);
@@ -114,6 +116,8 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
                     'welcome_channel_id' => null,
                     'bye_channel_id' => null,
                     'staff_role_id' => null,
+                    'quick_leave_filter_enabled' => false,
+                    'quick_leave_delay_minutes' => 10,
                 ],
             ],
         ]);
@@ -473,6 +477,8 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
                     'welcome_channel_id' => null,
                     'bye_channel_id' => null,
                     'staff_role_id' => null,
+                    'quick_leave_filter_enabled' => false,
+                    'quick_leave_delay_minutes' => 10,
                 ],
             ],
             'validation' => [
@@ -589,6 +595,8 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
             'welcome_channel_id' => '111111111111111111',
             'bye_channel_id' => '222222222222222222',
             'staff_role_id' => '333333333333333333',
+            'quick_leave_filter_enabled' => false,
+            'quick_leave_delay_minutes' => 10,
         ], $this->jsonPayload($client)['server']['settings']);
 
         self::assertSame([
@@ -612,6 +620,8 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
             'welcome_channel_id' => '111111111111111111',
             'bye_channel_id' => null,
             'staff_role_id' => '333333333333333333',
+            'quick_leave_filter_enabled' => false,
+            'quick_leave_delay_minutes' => 10,
         ], $this->jsonPayload($client)['server']['settings']);
 
         $client->request('GET', '/api/discord-servers/123456789/catalogue', server: [
@@ -623,6 +633,8 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
             'welcome_channel_id' => '111111111111111111',
             'bye_channel_id' => null,
             'staff_role_id' => '333333333333333333',
+            'quick_leave_filter_enabled' => false,
+            'quick_leave_delay_minutes' => 10,
         ], $this->jsonPayload($client)['server']['settings']);
     }
 

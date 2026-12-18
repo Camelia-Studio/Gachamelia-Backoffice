@@ -14,6 +14,10 @@ use Doctrine\ORM\Mapping as ORM;
 #[ORM\UniqueConstraint(name: 'uniq_discord_servers_discord_id', columns: ['discord_id'])]
 class DiscordServer
 {
+    public const int DEFAULT_QUICK_LEAVE_DELAY_MINUTES = 10;
+    public const int MIN_QUICK_LEAVE_DELAY_MINUTES = 1;
+    public const int MAX_QUICK_LEAVE_DELAY_MINUTES = 60;
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column(type: Types::BIGINT)]
@@ -27,6 +31,12 @@ class DiscordServer
 
     #[ORM\Column(name: 'staff_role_id', length: 32, nullable: true)]
     private ?string $staffRoleId = null;
+
+    #[ORM\Column(name: 'quick_leave_filter_enabled', options: ['default' => false])]
+    private bool $quickLeaveFilterEnabled = false;
+
+    #[ORM\Column(name: 'quick_leave_delay_minutes', type: Types::SMALLINT, options: ['default' => self::DEFAULT_QUICK_LEAVE_DELAY_MINUTES])]
+    private int $quickLeaveDelayMinutes = self::DEFAULT_QUICK_LEAVE_DELAY_MINUTES;
 
     /** @var array<string, mixed>|null */
     #[ORM\Column(name: 'progression_settings', type: Types::JSON, nullable: true)]
@@ -90,6 +100,34 @@ class DiscordServer
     public function staffRoleId(): ?string
     {
         return $this->staffRoleId;
+    }
+
+    public function quickLeaveFilterEnabled(): bool
+    {
+        return $this->quickLeaveFilterEnabled;
+    }
+
+    public function quickLeaveDelayMinutes(): int
+    {
+        return $this->quickLeaveDelayMinutes;
+    }
+
+    /**
+     * Filtre des départs rapides : le bot attend ce délai avant d'accueillir un membre,
+     * et n'annonce ni l'arrivée ni le départ d'un membre parti avant la fin du délai.
+     */
+    public function updateQuickLeaveFilter(bool $enabled, int $delayMinutes): void
+    {
+        if ($delayMinutes < self::MIN_QUICK_LEAVE_DELAY_MINUTES || $delayMinutes > self::MAX_QUICK_LEAVE_DELAY_MINUTES) {
+            throw new \InvalidArgumentException('Invalid quick leave delay.');
+        }
+        if ($this->quickLeaveFilterEnabled === $enabled && $this->quickLeaveDelayMinutes === $delayMinutes) {
+            return;
+        }
+
+        $this->quickLeaveFilterEnabled = $enabled;
+        $this->quickLeaveDelayMinutes = $delayMinutes;
+        $this->updatedAt = new \DateTimeImmutable();
     }
 
     /** @return array<string, mixed> */

@@ -605,20 +605,47 @@ final class DiscordBackofficeControllerTest extends WebTestCase
         self::assertSelectorExists('form[action="/app/serveurs/admin/configuration/settings"] select[name="staff_role_id"] option[value="333333333333333333"][selected]');
         self::assertSelectorTextContains('[data-testid="configuration-panel"]', '#bienvenue');
         self::assertSelectorTextContains('[data-testid="configuration-panel"]', '@Staff');
+        self::assertSelectorNotExists('form[action="/app/serveurs/admin/configuration/settings"] input[name="quick_leave_filter_enabled"][checked]');
+        self::assertSelectorExists('form[action="/app/serveurs/admin/configuration/settings"] input[name="quick_leave_delay_minutes"][value="10"]');
+        self::assertSelectorTextContains('[data-testid="configuration-panel"]', 'Désactivé');
 
         $this->post($client, '/app/serveurs/admin/configuration/settings', [
             'welcome_channel_id' => '444444444444444444',
             'bye_channel_id' => '555555555555555555',
             'staff_role_id' => '666666666666666666',
+            'quick_leave_filter_enabled' => '1',
+            'quick_leave_delay_minutes' => '7',
         ]);
 
         self::assertResponseRedirects('/app/serveurs/admin/configuration/settings');
-        self::assertSame([
+        self::assertEquals([
             'welcome_channel_id' => '444444444444444444',
             'bye_channel_id' => '555555555555555555',
             'staff_role_id' => '666666666666666666',
+            'quick_leave_filter_enabled' => 1,
+            'quick_leave_delay_minutes' => 7,
         ], $this->connection()->fetchAssociative(
-            'SELECT welcome_channel_id, bye_channel_id, staff_role_id FROM discord_servers WHERE discord_id = ?',
+            'SELECT welcome_channel_id, bye_channel_id, staff_role_id, quick_leave_filter_enabled, quick_leave_delay_minutes FROM discord_servers WHERE discord_id = ?',
+            ['admin'],
+        ));
+
+        $client->request('GET', '/app/serveurs/admin/configuration/settings');
+        self::assertSelectorExists('form[action="/app/serveurs/admin/configuration/settings"] input[name="quick_leave_filter_enabled"][checked]');
+        self::assertSelectorTextContains('[data-testid="configuration-panel"]', 'Ignorés (délai de 7 min)');
+
+        // Case décochée et délai hors bornes : filtre coupé, délai ramené à la borne.
+        $this->post($client, '/app/serveurs/admin/configuration/settings', [
+            'welcome_channel_id' => '444444444444444444',
+            'bye_channel_id' => '555555555555555555',
+            'staff_role_id' => '666666666666666666',
+            'quick_leave_delay_minutes' => '500',
+        ]);
+
+        self::assertEquals([
+            'quick_leave_filter_enabled' => 0,
+            'quick_leave_delay_minutes' => 60,
+        ], $this->connection()->fetchAssociative(
+            'SELECT quick_leave_filter_enabled, quick_leave_delay_minutes FROM discord_servers WHERE discord_id = ?',
             ['admin'],
         ));
     }
