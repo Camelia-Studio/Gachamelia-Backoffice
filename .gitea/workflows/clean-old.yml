@@ -1,0 +1,24 @@
+name: Clean old version
+
+# Lancement manuel : supprime gachamelia_old, la version précédente gardée en secours.
+# Sans elle, revenir en arrière demande de redéployer une release antérieure.
+on:
+    workflow_dispatch:
+
+concurrency:
+    group: deploy-production
+    cancel-in-progress: false
+
+jobs:
+    clean:
+        runs-on: ubuntu-latest
+        timeout-minutes: 60
+        steps:
+            - uses: actions/checkout@v4
+
+            - run: bash .gitea/deploy/run.sh
+              env:
+                  MODE: clean-old
+                  FTP_HOST: ${{ secrets.HOST }}
+                  FTP_USERNAME: ${{ secrets.USERNAME }}
+                  FTP_PASSWORD: ${{ secrets.PASSWORD }}

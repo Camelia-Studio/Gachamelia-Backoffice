@@ -18,6 +18,10 @@ dans la nouvelle version.
 
 Le workflow **Deploy** se lance à la main pour un tag déjà publié, dans l'un ou l'autre mode.
 
+Le workflow **Clean old version** se lance aussi à la main. Il supprime `gachamelia_old` une
+fois la nouvelle version validée, et refuse si le site en ligne ne répond pas. Le retour en
+arrière décrit plus bas n'est alors plus possible jusqu'au déploiement suivant.
+
 ## Étapes
 
 1. Envoi de la release dans `gachamelia_new`, pendant que le site reste en ligne.
