@@ -100,7 +100,8 @@
             À chaque arrivée ou départ, il en choisit un au hasard parmi ceux de la rareté du membre.
         </p>
         <ul class="gd-list">
-            <li><code>%username%</code> est remplacé par le nom du membre, en gras ;</li>
+            <li><code>%username%</code> est remplacé par le nom du membre, en gras, dans les messages d'arrivée ;</li>
+            <li>Dans les messages de départ, <code>%username%</code> est remplacé par la mention du membre (son nom en gras s'il n'est plus visible sur le serveur). Si le message ne contient pas <code>%username%</code>, le bot ajoute « vient de quitter le serveur » avant le message ;</li>
             <li>Le message d'arrivée mentionne le membre et affiche sa rareté, son rôle et son élément, aux couleurs du rôle Discord de son rang ;</li>
             <li>Chaque rang peut aussi avoir un titre propre pour le message de départ.</li>
         </ul>
