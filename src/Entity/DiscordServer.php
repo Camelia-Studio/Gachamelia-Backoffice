@@ -32,6 +32,10 @@ class DiscordServer
     #[ORM\Column(name: 'staff_role_id', length: 32, nullable: true)]
     private ?string $staffRoleId = null;
 
+    /** Rôle dont les salons visibles sont aussi nommés dans les hauts-faits, en plus de ceux de @everyone. */
+    #[ORM\Column(name: 'public_channel_role_id', length: 32, nullable: true)]
+    private ?string $publicChannelRoleId = null;
+
     #[ORM\Column(name: 'quick_leave_filter_enabled', options: ['default' => false])]
     private bool $quickLeaveFilterEnabled = false;
 
@@ -100,6 +104,21 @@ class DiscordServer
     public function staffRoleId(): ?string
     {
         return $this->staffRoleId;
+    }
+
+    public function publicChannelRoleId(): ?string
+    {
+        return $this->publicChannelRoleId;
+    }
+
+    public function updatePublicChannelRole(?string $roleId): void
+    {
+        if ($this->publicChannelRoleId === $roleId) {
+            return;
+        }
+
+        $this->publicChannelRoleId = $roleId;
+        $this->updatedAt = new \DateTimeImmutable();
     }
 
     public function quickLeaveFilterEnabled(): bool

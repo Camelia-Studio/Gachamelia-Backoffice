@@ -22,6 +22,10 @@ services:
         public: true
         alias: App\Discord\DiscordHttpApiClient
 
+    App\Discord\DiscordGuildResourcesClientInterface:
+        public: true
+        alias: App\Discord\DiscordHttpGuildResourcesClient
+
     App\Discord\DiscordGuildResourcesProviderInterface:
         public: true
         alias: App\Discord\DiscordGuildResourcesProvider

@@ -91,7 +91,13 @@
                                 <li class="bo-record-row">
                                     <span class="bo-record-position bo-record-position--{{ loop.index }}" aria-hidden="true">{{ loop.index }}</span>
                                     <span class="bo-record-player">
-                                        <span class="bo-record-name">{{ channel_labels[channel.channel_id] ?? ('Salon ' ~ channel.channel_id) }}</span>
+                                        {% if channel_labels[channel.channel_id] is defined %}
+                                            <span class="bo-record-name">{{ channel_labels[channel.channel_id] }}</span>
+                                        {% elseif can_see_all_channels %}
+                                            <span class="bo-record-name">Salon {{ channel.channel_id }}</span>
+                                        {% else %}
+                                            <span class="bo-record-redacted" role="img" aria-label="Salon masqué"></span>
+                                        {% endif %}
                                     </span>
                                     <strong class="bo-record-value">{{ channel.xp|number_format(0, ',', ' ') }} XP</strong>
                                 </li>
