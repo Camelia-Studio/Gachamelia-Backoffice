@@ -1214,8 +1214,8 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
         self::assertSame(3, $award(['solo' => true]));
         self::assertSame(20, $award(['streaming' => true]));
         self::assertSame(8, $award(['solo' => true, 'streaming' => true]));
-        // Le boost s'applique au gain de base, pas au bonus de stream.
-        self::assertSame(43, $award(['boosting' => true, 'streaming' => true]));
+        // Le boost s'applique aussi au bonus de stream : (15 + 5) × 2,5.
+        self::assertSame(50, $award(['boosting' => true, 'streaming' => true]));
         $award(['solo' => 'oui']);
         self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
         $award(['source' => 'message', 'channel_id' => '111', 'message_length' => 10, 'channel_message_count' => 0, 'solo' => true]);
