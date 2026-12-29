@@ -572,7 +572,12 @@ Le bot vérifie l’éligibilité Discord. Il envoie la longueur en points de co
 
 `role_ids` contient les identifiants des rôles Discord du membre sur ce serveur. L’API retient le montant le plus élevé parmi les rôles associés à un bonus dans le backoffice, puis ajoute +1,5 si le membre booste le serveur.
 
-Pour une période vocale, envoyer `source: "voice"` avec le salon, le statut de boost et les identifiants de rôle. Le serveur comptabilise cinq minutes par gain dans le jour en cours, selon le fuseau Europe/Paris. Après 180 minutes, la route répond avec `progression.gain: 0` et les totaux du joueur. Les gains vocaux antérieurs à la migration restent dans le journal XP. Les minutes sont enregistrées à partir de la migration.
+Pour une période vocale, envoyer `source: "voice"` avec le salon, le statut de boost et les identifiants de rôle. Deux booléens optionnels, `false` par défaut et refusés à `true` pour un message :
+
+- `solo` : le membre est la seule personne humaine du salon. Le gain de base devient `voice_solo_xp` (3 par défaut) à la place de `voice_xp` ;
+- `streaming` : le membre a partagé son écran pendant toute la période. `voice_stream_bonus_xp` (5 par défaut) est ajouté au gain, après les coefficients de boost et de rôle.
+
+ Le serveur comptabilise cinq minutes par gain dans le jour en cours, selon le fuseau Europe/Paris. Après 180 minutes, la route répond avec `progression.gain: 0` et les totaux du joueur. Les gains vocaux antérieurs à la migration restent dans le journal XP. Les minutes sont enregistrées à partir de la migration.
 
 La réponse contient `progression` (`gain`, `rank_ups`, `new_constellations`, `quarter`) et `user`. Pendant la mise à jour des deux services, les requêtes historiques qui envoient uniquement `source` et `channel_id` conservent les gains de base.
 
@@ -585,15 +590,15 @@ GET /api/discord-servers/{discordId}/progression-records
 Authorization: Bearer <token>
 ```
 
-Chaque gain d’XP met à jour le tableau des hauts-faits du serveur. L’API garde le top 5 de chaque catégorie, avec une ligne au plus par joueur :
+Chaque gain d’XP met à jour le tableau des hauts-faits du serveur. L’API garde un classement par catégorie (top 5 pour l’XP totale, top 3 pour les durées, une seule personne pour les premiers passages), avec une ligne au plus par joueur :
 
 | Catégorie | Valeur | Meilleur |
 | --- | --- | --- |
 | `total_xp` | XP totale | la plus haute |
-| `daily_average_xp` | XP cumulée ÷ jours écoulés depuis le premier jour de gain, à partir du 7e jour | la plus haute |
 | `rank_1_to_2`, `rank_2_to_3`, `rank_3_to_4`, `rank_4_to_5` | durée du passage de rang, en secondes | la plus courte |
 | `rank_5_to_constellation_1` | durée entre le 5★ et ✪1, en secondes | la plus courte |
 | `constellation_1_to_2` … `constellation_4_to_5` | durée entre deux constellations, en secondes | la plus courte |
+| `first_rank_1_to_2` … `first_constellation_4_to_5` | horodatage Unix du premier passage, pour chacune des neuf durées | le plus ancien |
 
 Les durées sont mesurées dans le journal de progression. Le passage 1★ → 2★ part de la création de la fiche. Un passage dont le départ n’est pas journalisé (rang posé à la main, passage antérieur au journal) n’est pas classé. À égalité, le haut-fait le plus ancien passe devant.
 
@@ -609,13 +614,21 @@ Les durées sont mesurées dans le journal de progression. Le passage 1★ → 2
         "achieved_at": "2026-12-09T12:38:46+01:00"
       }
     ],
-    "daily_average_xp": [],
-    "rank_1_to_2": []
+    "rank_1_to_2": [],
+    "first_rank_1_to_2": []
+  },
+  "stats": {
+    "active_members": {"recent": 12, "all_time": 31},
+    "member_daily_xp": {"recent": 140, "all_time": 118},
+    "server_daily_xp": {"recent": 1430, "all_time": 1105},
+    "channels": [{"channel_id": "123456789", "xp": 48210}]
   }
 }
 ```
 
 Toutes les catégories sont présentes, dans l’ordre du tableau ci-dessus, même vides. `player_name` vaut `null` tant que le bot n’a pas envoyé de `display_name` pour ce joueur. Un haut-fait reste au tableau après le départ du joueur.
+
+`stats` porte sur les membres actifs, ceux qui ont gagné au moins 1 XP. `recent` couvre les 30 derniers jours (jour en cours compris, fuseau Europe/Paris), `all_time` tout le journal journalier. `member_daily_xp` est la moyenne gagnée par un membre sur un jour où il est actif ; `server_daily_xp` la moyenne distribuée par jour sur tout le serveur. `active_members.all_time` compte les fiches ayant de l’XP. `channels` liste les cinq salons, texte ou vocaux, qui ont distribué le plus d’XP ; ce cumul commence au déploiement de cette version.
 
 Chaque appel à `POST /api/discord-servers` reconstitue aussi le tableau du serveur depuis les totaux et tout le journal de progression. La fusion est idempotente : un haut-fait n’est jamais dégradé et les pseudos connus sont gardés. Le tableau se remplit donc avec l’historique au premier démarrage du bot après le déploiement, sans commande à lancer. Les pseudos des hauts-faits reconstitués se remplissent au prochain gain d’XP de chaque joueur. Un échec de reconstruction est journalisé et n’empêche pas la synchronisation du serveur.
 

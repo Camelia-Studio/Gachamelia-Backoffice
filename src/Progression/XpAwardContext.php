@@ -16,6 +16,8 @@ final readonly class XpAwardContext
         private ?int $messageLength,
         private ?int $channelMessageCount,
         private bool $mentionPenalty,
+        private bool $solo,
+        private bool $streaming,
     ) {
     }
 
@@ -27,6 +29,11 @@ final readonly class XpAwardContext
         $length = $payload['message_length'] ?? null;
         $count = $payload['channel_message_count'] ?? null;
         $mentionPenalty = $payload['mention_penalty'] ?? false;
+        $solo = $payload['solo'] ?? false;
+        $streaming = $payload['streaming'] ?? false;
+        if (!\is_bool($solo) || !\is_bool($streaming) || ('voice' !== $source && ($solo || $streaming))) {
+            return null;
+        }
         if (!\is_bool($boosting) || !\is_bool($mentionPenalty) || !\is_array($roleIds) || !array_is_list($roleIds)) {
             return null;
         }
@@ -43,7 +50,19 @@ final readonly class XpAwardContext
             return null;
         }
 
-        return new self($boosting, $roleIds, $length, $count, $mentionPenalty);
+        return new self($boosting, $roleIds, $length, $count, $mentionPenalty, $solo, $streaming);
+    }
+
+    /** Seule personne humaine du salon vocal. */
+    public function solo(): bool
+    {
+        return $this->solo;
+    }
+
+    /** Partage d'écran en cours pendant la période vocale. */
+    public function streaming(): bool
+    {
+        return $this->streaming;
     }
 
     /** @param list<array{role_id: string, bonus_cents: int}> $roleBonuses */

@@ -9,6 +9,12 @@
 {% macro category(category) %}
     <article class="bo-record-card" data-testid="record-category-{{ category.key }}">
         <h3 class="bo-record-title">{{ category.label }}</h3>
+        {% if category.first|default(null) %}
+            <p class="bo-record-date" data-testid="record-first-{{ category.key }}">
+                Premier : {{ category.first.player_name ?? 'Pseudo inconnu' }},
+                le <time datetime="{{ category.first.achieved_at|date('Y-m-d') }}">{{ category.first.achieved_at|date('d/m/Y') }}</time>
+            </p>
+        {% endif %}
         {% if category.entries is empty %}
             <p class="bo-record-empty">Aucun haut-fait pour l’instant.</p>
         {% else %}
@@ -39,7 +45,7 @@
         <header class="bo-page-header bo-page-header--split">
             <div class="bo-stack bo-stack--tight">
                 <h1 class="bo-page-title">Hauts-faits</h1>
-                <p class="bo-section-lead">Les cinq meilleurs membres du serveur dans chaque catégorie.</p>
+                <p class="bo-section-lead">L’activité du serveur et ses meilleurs membres.</p>
             </div>
             {% if not guild.active %}
                 <span class="bo-badge bo-badge--muted bo-badge--lg">Serveur inactif</span>
@@ -52,10 +58,53 @@
             </p>
         {% endif %}
 
+        <section class="bo-stack" aria-labelledby="records-activity">
+            <div>
+                <h2 id="records-activity" class="bo-section-title">Activité</h2>
+                <p class="bo-section-lead">Un membre est actif dès qu’il a gagné au moins 1 XP.</p>
+            </div>
+            <div class="bo-records-grid">
+                {% for row in [
+                    {key: 'active_members', label: 'Membres actifs', unit: ''},
+                    {key: 'member_daily_xp', label: 'XP par jour et par membre actif', unit: ' XP'},
+                    {key: 'server_daily_xp', label: 'XP par jour sur le serveur', unit: ' XP'},
+                ] %}
+                    <article class="bo-record-card" data-testid="record-stat-{{ row.key }}">
+                        <h3 class="bo-record-title">{{ row.label }}</h3>
+                        <ul class="bo-record-list" role="list">
+                            {% for period, period_label in {recent: '30 derniers jours', all_time: 'Depuis le début'} %}
+                                <li class="bo-record-row">
+                                    <span class="bo-record-player">{{ period_label }}</span>
+                                    <strong class="bo-record-value">{{ attribute(attribute(stats, row.key), period)|number_format(0, ',', ' ') }}{{ row.unit }}</strong>
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    </article>
+                {% endfor %}
+                <article class="bo-record-card" data-testid="record-channels">
+                    <h3 class="bo-record-title">Salons les plus généreux</h3>
+                    {% if stats.channels is empty %}
+                        <p class="bo-record-empty">Aucune XP distribuée pour l’instant.</p>
+                    {% else %}
+                        <ol class="bo-record-list" role="list">
+                            {% for channel in stats.channels %}
+                                <li class="bo-record-row">
+                                    <span class="bo-record-position bo-record-position--{{ loop.index }}" aria-hidden="true">{{ loop.index }}</span>
+                                    <span class="bo-record-player">
+                                        <span class="bo-record-name">{{ channel_labels[channel.channel_id] ?? ('Salon ' ~ channel.channel_id) }}</span>
+                                    </span>
+                                    <strong class="bo-record-value">{{ channel.xp|number_format(0, ',', ' ') }} XP</strong>
+                                </li>
+                            {% endfor %}
+                        </ol>
+                    {% endif %}
+                </article>
+            </div>
+        </section>
+
         <section class="bo-stack" aria-labelledby="records-experience">
             <div>
                 <h2 id="records-experience" class="bo-section-title">Expérience</h2>
-                <p class="bo-section-lead">La moyenne par jour compte à partir du septième jour depuis le premier gain.</p>
             </div>
             <div class="bo-records-grid">
                 {% for category in board.experience %}
@@ -66,8 +115,8 @@
 
         <section class="bo-stack" aria-labelledby="records-passages">
             <div>
-                <h2 id="records-passages" class="bo-section-title">Passages les plus rapides</h2>
-                <p class="bo-section-lead">Temps entre l’obtention d’un palier et celle du suivant.</p>
+                <h2 id="records-passages" class="bo-section-title">Passages de palier</h2>
+                <p class="bo-section-lead">La première personne à avoir réussi chaque passage, puis les trois plus rapides.</p>
             </div>
             <div class="bo-records-grid">
                 {% for category in board.passages %}

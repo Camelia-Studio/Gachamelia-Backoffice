@@ -53,8 +53,16 @@ final readonly class ProgressionService
             return ['gain' => 0, 'rank_ups' => [], 'new_constellations' => 0, 'quarter' => $quarterBefore];
         }
 
-        $base = 'message' === $source ? $settings['message_xp'] : $settings['voice_xp'];
+        $base = match (true) {
+            'message' === $source => $settings['message_xp'],
+            true === $context?->solo() => $settings['voice_solo_xp'],
+            default => $settings['voice_xp'],
+        };
         $gain = $context?->gain($base, $settings['role_xp_bonuses']) ?? $base;
+        // Le bonus de stream est fixe : les coefficients de boost et de rôle ne s'y appliquent pas.
+        if (true === $context?->streaming()) {
+            $gain += $settings['voice_stream_bonus_xp'];
+        }
         $user->addProgressionXp($gain);
         $dailyXp->add($source, $gain, $voiceMinutes);
 

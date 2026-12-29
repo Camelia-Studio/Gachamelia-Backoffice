@@ -32,41 +32,61 @@ final readonly class ProgressionRecordBoard
         }
         foreach ($byCategory as $category => $records) {
             usort($records, ProgressionRecord::compare(...));
-            $byCategory[$category] = $records;
+            // Des lignes au-delà du classement peuvent rester tant qu'aucun nouveau joueur n'y entre.
+            $byCategory[$category] = \array_slice($records, 0, ProgressionRecordCategory::from($category)->topSize());
         }
 
         return $byCategory;
     }
 
     /**
-     * Tableau prêt à afficher : XP d'un côté, passages de palier de l'autre.
+     * Tableau prêt à afficher : XP totale d'un côté, passages de palier de l'autre.
      *
      * @return array{experience: list<array<string, mixed>>, passages: list<array<string, mixed>>, empty: bool}
      */
     public function view(DiscordServer $server, ?string $viewerDiscordId): array
     {
-        $view = ['experience' => [], 'passages' => [], 'empty' => true];
-        foreach ($this->records($server) as $category => $records) {
-            $category = ProgressionRecordCategory::from($category);
-            $entries = [];
-            foreach ($records as $index => $record) {
-                $entries[] = [
-                    'position' => $index + 1,
-                    'player_name' => $record->playerName(),
-                    'value' => $category->fastest() ? self::duration($record->value()) : number_format($record->value(), 0, ',', ' ').' XP',
-                    'achieved_at' => ProgressionRecordKeeper::localTime($record->achievedAt()),
-                    'is_viewer' => null !== $viewerDiscordId && $record->userDiscordId() === $viewerDiscordId,
-                ];
-            }
-            $view['empty'] = $view['empty'] && [] === $entries;
-            $view[$category->fastest() ? 'passages' : 'experience'][] = [
+        $records = $this->records($server);
+        $total = ProgressionRecordCategory::TotalXp;
+        $view = [
+            'experience' => [[
+                'key' => $total->value,
+                'label' => $total->label(),
+                'entries' => $this->entries($records[$total->value], $viewerDiscordId),
+            ]],
+            'passages' => [],
+            'empty' => [] === array_filter($records),
+        ];
+        foreach (ProgressionRecordCategory::passageCases() as $category) {
+            $view['passages'][] = [
                 'key' => $category->value,
                 'label' => $category->label(),
-                'entries' => $entries,
+                'first' => $this->entries($records[$category->first()->value], $viewerDiscordId)[0] ?? null,
+                'entries' => $this->entries($records[$category->value], $viewerDiscordId),
             ];
         }
 
         return $view;
+    }
+
+    /**
+     * @param list<ProgressionRecord> $records
+     *
+     * @return list<array<string, mixed>>
+     */
+    private function entries(array $records, ?string $viewerDiscordId): array
+    {
+        return array_map(static fn (ProgressionRecord $record, int $index): array => [
+            'position' => $index + 1,
+            'player_name' => $record->playerName(),
+            'value' => match (true) {
+                ProgressionRecordCategory::TotalXp === $record->category() => number_format($record->value(), 0, ',', ' ').' XP',
+                $record->category()->isFirst() => null,
+                default => self::duration($record->value()),
+            },
+            'achieved_at' => ProgressionRecordKeeper::localTime($record->achievedAt()),
+            'is_viewer' => null !== $viewerDiscordId && $record->userDiscordId() === $viewerDiscordId,
+        ], $records, array_keys($records));
     }
 
     /** Durée lisible, sur les deux unités les plus grandes : « 3 j 4 h », « 2 h 15 min », « 40 s ». */

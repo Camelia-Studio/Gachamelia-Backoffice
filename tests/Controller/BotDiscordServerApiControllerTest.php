@@ -1132,15 +1132,22 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
         self::assertCount(1, $snapshot['rank_1_to_2']);
         self::assertSame('42', $snapshot['rank_1_to_2'][0]['user_discord_id']);
         self::assertIsInt($snapshot['rank_1_to_2'][0]['value']);
-        self::assertSame([], $snapshot['daily_average_xp']);
+        self::assertArrayNotHasKey('daily_average_xp', $snapshot);
+        self::assertSame(['42'], array_column($snapshot['first_rank_1_to_2'], 'user_discord_id'));
 
-        // Une semaine après le premier gain, la moyenne journalière entre au tableau.
+        // Statistiques : 14 XP pour 42 et 7 pour 43, puis 7 de plus pour 42 quarante jours plus tôt.
         $user42 = (int) $this->connection()->fetchOne('SELECT id FROM users WHERE discord_id = ?', ['42']);
-        $sixDaysAgo = new \DateTimeImmutable('-6 days', new \DateTimeZone('Europe/Paris'));
-        $this->connection()->update('user_daily_xp', ['day' => $sixDaysAgo->format('Y-m-d')], ['user_id' => $user42]);
+        $old = new \DateTimeImmutable('-39 days', new \DateTimeZone('Europe/Paris'));
+        $this->connection()->update('user_daily_xp', ['day' => $old->format('Y-m-d')], ['user_id' => $user42]);
         $awardXp('42');
         self::assertResponseIsSuccessful();
-        self::assertSame([3, '42', 'Astrée'], array_values(array_intersect_key($records()['daily_average_xp'][0], ['value' => true, 'user_discord_id' => true, 'player_name' => true])));
+        $client->request('GET', '/api/discord-servers/123456789/progression-records', server: $headers);
+        self::assertSame([
+            'active_members' => ['recent' => 2, 'all_time' => 2],
+            'member_daily_xp' => ['recent' => 7, 'all_time' => 9],
+            'server_daily_xp' => ['recent' => 0, 'all_time' => 1],
+            'channels' => [['channel_id' => '111', 'xp' => 28]],
+        ], $this->jsonPayload($client)['stats']);
 
         // Le haut-fait survit au départ du joueur.
         $this->connection()->delete('users', ['discord_id' => '43']);
@@ -1159,11 +1166,60 @@ final class BotDiscordServerApiControllerTest extends WebTestCase
         $syncServer();
         $rebuilt = $records();
         self::assertSame([[1, 21, '42']], array_map(static fn (array $record): array => [$record['position'], $record['value'], $record['user_discord_id']], $rebuilt['total_xp']));
-        self::assertSame(3, $rebuilt['daily_average_xp'][0]['value']);
+        self::assertSame('42', $rebuilt['first_rank_1_to_2'][0]['user_discord_id']);
         self::assertSame('42', $rebuilt['rank_1_to_2'][0]['user_discord_id']);
         self::assertNull($rebuilt['total_xp'][0]['player_name']);
         $syncServer();
         self::assertSame($rebuilt, $records());
+    }
+
+    public function testVoiceXpDependsOnCompanyAndScreenSharing(): void
+    {
+        $client = self::createClient();
+        $this->resetDatabase();
+        $catalogue = $this->seedRuntimeCatalogue();
+        $rankIds = [$catalogue['rank_id']];
+        for ($tier = 2; $tier <= 5; ++$tier) {
+            $this->connection()->insert('ranks', [
+                'server_id' => $catalogue['server_id'], 'discord_id' => 'rank-'.$tier, 'name' => $tier.'★',
+                'percentage' => 0, 'bye_title' => null, 'is_staff' => 0,
+                'created_at' => '2026-07-06 10:00:00', 'updated_at' => '2026-07-06 10:00:00',
+            ]);
+            $rankIds[] = (int) $this->connection()->lastInsertId();
+        }
+        // Réglages enregistrés avant l'ajout des gains solo et stream : les valeurs par défaut s'appliquent.
+        $this->connection()->update('discord_servers', ['progression_settings' => json_encode([
+            'rank_ids' => $rankIds,
+            'thresholds' => [1000, 1000, 1000, 1000],
+            'quarter_percentages' => [20, 40, 60, 80],
+            'constellation_threshold' => 1000,
+            'message_xp' => 7,
+            'voice_xp' => 15,
+            'voice_interval_minutes' => 5,
+            'message_channel_ids' => ['111'],
+            'voice_channel_ids' => ['222'],
+        ], JSON_THROW_ON_ERROR)], ['id' => $catalogue['server_id']]);
+        $headers = ['HTTP_AUTHORIZATION' => 'Bearer '.$this->requestAccessToken($client), 'CONTENT_TYPE' => 'application/json'];
+        $client->request('PUT', '/api/discord-servers/123456789/users/42', server: $headers, content: '{}');
+        $award = function (array $extra) use ($client, $headers): ?int {
+            $client->request('POST', '/api/discord-servers/123456789/users/42/xp', server: $headers, content: json_encode(
+                $extra + ['source' => 'voice', 'channel_id' => '222', 'boosting' => false, 'role_ids' => []],
+                JSON_THROW_ON_ERROR,
+            ));
+
+            return $this->jsonPayload($client)['progression']['gain'] ?? null;
+        };
+
+        self::assertSame(15, $award([]));
+        self::assertSame(3, $award(['solo' => true]));
+        self::assertSame(20, $award(['streaming' => true]));
+        self::assertSame(8, $award(['solo' => true, 'streaming' => true]));
+        // Le boost s'applique au gain de base, pas au bonus de stream.
+        self::assertSame(43, $award(['boosting' => true, 'streaming' => true]));
+        $award(['solo' => 'oui']);
+        self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
+        $award(['source' => 'message', 'channel_id' => '111', 'message_length' => 10, 'channel_message_count' => 0, 'solo' => true]);
+        self::assertResponseStatusCodeSame(Response::HTTP_BAD_REQUEST);
     }
 
     private function requestAccessToken(KernelBrowser $client): string

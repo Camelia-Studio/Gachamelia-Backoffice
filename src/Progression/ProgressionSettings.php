@@ -16,6 +16,8 @@ final class ProgressionSettings
         'constellation_threshold' => 1111111,
         'message_xp' => 7,
         'voice_xp' => 15,
+        'voice_solo_xp' => 3,
+        'voice_stream_bonus_xp' => 5,
         'voice_interval_minutes' => self::VOICE_INTERVAL_MINUTES,
         'message_channel_ids' => [],
         'voice_channel_ids' => [],
@@ -26,7 +28,7 @@ final class ProgressionSettings
     /**
      * @param array<string, mixed> $input
      *
-     * @return array{rank_ids: list<int|null>, thresholds: list<int>, quarter_percentages: list<int>, constellation_threshold: int, message_xp: int, voice_xp: int, voice_interval_minutes: int, message_channel_ids: list<string>, voice_channel_ids: list<string>, excluded_message_prefixes: list<string>, role_xp_bonuses: list<array{role_id: string, bonus_cents: int}>}|null
+     * @return array{rank_ids: list<int|null>, thresholds: list<int>, quarter_percentages: list<int>, constellation_threshold: int, message_xp: int, voice_xp: int, voice_solo_xp: int, voice_stream_bonus_xp: int, voice_interval_minutes: int, message_channel_ids: list<string>, voice_channel_ids: list<string>, excluded_message_prefixes: list<string>, role_xp_bonuses: list<array{role_id: string, bonus_cents: int}>}|null
      */
     public static function validate(array $input): ?array
     {
@@ -68,6 +70,12 @@ final class ProgressionSettings
             if (!\is_int($input[$key] ?? null) || $input[$key] <= 0) {
                 return null;
             }
+        }
+        // Absents des réglages enregistrés avant leur ajout : la valeur par défaut s'applique.
+        $soloXp = $input['voice_solo_xp'] ?? self::DEFAULTS['voice_solo_xp'];
+        $streamBonus = $input['voice_stream_bonus_xp'] ?? self::DEFAULTS['voice_stream_bonus_xp'];
+        if (!\is_int($soloXp) || $soloXp <= 0 || !\is_int($streamBonus) || $streamBonus < 0) {
+            return null;
         }
         foreach (['message_channel_ids', 'voice_channel_ids'] as $key) {
             $ids = $input[$key] ?? [];
@@ -111,6 +119,8 @@ final class ProgressionSettings
             'constellation_threshold' => $input['constellation_threshold'],
             'message_xp' => $input['message_xp'],
             'voice_xp' => $input['voice_xp'],
+            'voice_solo_xp' => $soloXp,
+            'voice_stream_bonus_xp' => $streamBonus,
             'voice_interval_minutes' => self::VOICE_INTERVAL_MINUTES,
             'message_channel_ids' => $input['message_channel_ids'] ?? [],
             'voice_channel_ids' => $input['voice_channel_ids'] ?? [],

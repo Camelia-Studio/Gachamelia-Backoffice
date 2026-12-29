@@ -1283,6 +1283,7 @@ final class DiscordBackofficeControllerTest extends WebTestCase
             $record($serverId, '7', 'Astrée', 'total_xp', 18250),
             $record($serverId, '42', 'Melaine', 'total_xp', 9000),
             $record($serverId, '8', null, 'rank_1_to_2', 93780),
+            $record($serverId, '7', 'Astrée', 'first_rank_1_to_2', 1796763600),
             $record($otherServerId, '9', 'Voisine', 'total_xp', 99999),
         ] as $row) {
             $this->connection()->insert('progression_records', $row);
@@ -1300,6 +1301,9 @@ final class DiscordBackofficeControllerTest extends WebTestCase
         self::assertStringContainsString('is-viewer', $total->eq(1)->attr('class') ?? '');
         self::assertSelectorTextContains('[data-testid="record-category-rank_1_to_2"]', 'Pseudo inconnu');
         self::assertSelectorTextContains('[data-testid="record-category-rank_1_to_2"]', '1 j 2 h');
+        self::assertSelectorTextContains('[data-testid="record-first-rank_1_to_2"]', 'Astrée');
+        self::assertSelectorTextContains('[data-testid="record-stat-active_members"]', '30 derniers jours');
+        self::assertSelectorTextContains('[data-testid="record-channels"]', 'Aucune XP distribuée');
         self::assertSelectorTextContains('[data-testid="record-category-constellation_4_to_5"]', 'Aucun haut-fait');
         self::assertSelectorTextNotContains('[data-testid="progression-records"]', 'Voisine');
 
