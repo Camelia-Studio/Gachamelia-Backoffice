@@ -28,7 +28,7 @@ final class HomeControllerTest extends WebTestCase
         self::assertSelectorExists('a[href="#bot"][data-mobile-menu-link]');
         self::assertSelectorExists('a[href="#fiche"][data-mobile-menu-link]');
         self::assertSelectorExists('a[href="#espaces"][data-mobile-menu-link]');
-        self::assertSelectorExists('a[href="https://git.crystalyx.net/camelia-studio/Gachamelia/wiki"]');
+        self::assertSelectorExists('a[href="https://discord.com/oauth2/authorize?client_id=1307781311124996137"]');
         self::assertSelectorExists('a[href="https://git.crystalyx.net/camelia-studio/Gachamelia"]');
         self::assertSelectorExists('a[href="https://discord.gg/nBuZ9vJ"]');
         self::assertSelectorExists('a[href="/app"][data-testid="landing-backoffice-link"]');
