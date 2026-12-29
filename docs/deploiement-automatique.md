@@ -3,6 +3,9 @@
 Pousser un tag `X.Y.Z` publie la release, puis le job `deploy` de `release.yml` envoie le
 contenu de son ZIP sur `cila.camelia-studio.org/gachamelia` par FTP.
 
+Les workflows et les scripts viennent de
+[`ci-common`](https://git.crystalyx.net/camelia-studio/ci-common), stratégie `symfony`.
+
 ## Réglages du dépôt
 
 Dans **Paramètres > Actions** :
@@ -16,18 +19,17 @@ Le passage à blanc (`dry-run`) compare la release et le serveur sans rien modif
 les fichiers présents seulement sur le serveur : hormis `.env.local`, ils ne sont pas repris
 dans la nouvelle version.
 
-Le workflow **Deploy** se lance à la main pour un tag déjà publié, dans l'un ou l'autre mode.
-
-Le workflow **Clean old version** se lance aussi à la main. Il supprime `gachamelia_old` une
-fois la nouvelle version validée, et refuse si le site en ligne ne répond pas. Le retour en
-arrière décrit plus bas n'est alors plus possible jusqu'au déploiement suivant.
+Le workflow **Deploy** se lance à la main : `dry-run` ou `deploy` pour un tag déjà publié, et
+`clean-old` pour supprimer `gachamelia_old` une fois la nouvelle version validée. Ce dernier
+refuse si le site en ligne ne répond pas. Le retour en arrière décrit plus bas n'est alors plus
+possible jusqu'au déploiement suivant.
 
 ## Étapes
 
 1. Envoi de la release dans `gachamelia_new`, pendant que le site reste en ligne.
 2. Création de `.env.local` (660, puis 640) et de `var/` (775), pour que PHP puisse y écrire :
    il n'utilise pas le même compte que le FTP, mais partage son groupe.
-3. Dépôt de `.gitea/deploy/migrate.php`, protégé par une clé propre à chaque déploiement.
+3. Dépôt du script de migration de `ci-common`, protégé par une clé propre à chaque déploiement.
    Il copie le `.env.local` du site en ligne et applique les migrations.
 4. Vérification de l'accueil et d'une feuille de style dans `gachamelia_new`.
 5. Suppression du `gachamelia_old` précédent, vidage de `var/`, suppression de `migrate.php`,

@@ -1,38 +1,35 @@
 name: Deploy
 
-# Lancement manuel pour un tag déjà publié : passage à blanc ou reprise d'un déploiement.
-# La mise en ligne automatique passe par le job deploy de release.yml.
+# Lancement manuel, en plus de la mise en ligne automatique par release.yml.
 on:
     workflow_dispatch:
         inputs:
             tag:
-                description: Tag de la release (X.Y.Z)
-                required: true
+                description: Tag de la release (X.Y.Z), inutile pour clean-old
+                required: false
             mode:
-                description: dry-run compare sans rien modifier, deploy met en ligne
+                description: dry-run compare sans rien modifier, deploy met en ligne, clean-old supprime l'ancienne version
                 required: true
                 default: dry-run
                 type: choice
                 options:
                     - dry-run
                     - deploy
-
-concurrency:
-    group: deploy-production
-    cancel-in-progress: false
+                    - clean-old
 
 jobs:
     deploy:
-        runs-on: ubuntu-latest
-        timeout-minutes: 60
-        steps:
-            - uses: actions/checkout@v4
-
-            - run: bash .gitea/deploy/run.sh
-              env:
-                  TAG: ${{ inputs.tag }}
-                  MODE: ${{ inputs.mode }}
-                  RELEASES_URL: ${{ github.server_url }}/${{ github.repository }}/releases/download
-                  FTP_HOST: ${{ secrets.HOST }}
-                  FTP_USERNAME: ${{ secrets.USERNAME }}
-                  FTP_PASSWORD: ${{ secrets.PASSWORD }}
+        concurrency:
+            group: deploy-production
+            cancel-in-progress: false
+        uses: camelia-studio/ci-common/.gitea/workflows/deploy.yml@v1.6.1
+        with:
+            strategy: symfony
+            mode: ${{ inputs.mode }}
+            tag: ${{ inputs.tag }}
+            app_name: gachamelia-backoffice
+            site_dir: gachamelia
+        secrets:
+            HOST: ${{ secrets.HOST }}
+            USERNAME: ${{ secrets.USERNAME }}
+            PASSWORD: ${{ secrets.PASSWORD }}
