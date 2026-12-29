@@ -9,6 +9,7 @@ use App\Backoffice\CatalogDisplayOrder;
 use App\Backoffice\BackofficeSession;
 use App\Backoffice\CatalogValidator;
 use App\Backoffice\CharacterSheetProvider;
+use App\Discord\ChannelVisibility;
 use App\Discord\DiscordGuildResourcesProviderInterface;
 use App\Entity\ByeMessage;
 use App\Entity\CharacterRole;
@@ -984,6 +985,7 @@ final class BackofficeController extends AbstractController
             $this->optionalDiscordReferenceString($request, 'bye_channel_id'),
             $this->optionalDiscordReferenceString($request, 'staff_role_id'),
         );
+        $server->updatePublicChannelRole($this->optionalDiscordReferenceString($request, 'public_channel_role_id'));
         $server->updateQuickLeaveFilter(
             $request->request->getBoolean('quick_leave_filter_enabled'),
             $this->quickLeaveDelayMinutes($request, $server),
@@ -1030,6 +1032,7 @@ final class BackofficeController extends AbstractController
         ProgressionRecordBoard $board,
         ProgressionStats $stats,
         DiscordGuildResourcesProviderInterface $discordGuildResourcesProvider,
+        ChannelVisibility $channelVisibility,
         EntityManagerInterface $entityManager,
     ): Response {
         if (!$backofficeSession->isAuthenticated()) {
@@ -1045,11 +1048,20 @@ final class BackofficeController extends AbstractController
         $discordResources = $server->active() && [] !== $summary['channels']
             ? $discordGuildResourcesProvider->resourcesForGuild($guild['id'])
             : $this->emptyDiscordResourcesPayload();
+        $channelLabels = $this->resourceLabelsById($discordResources['channels']);
+        // Les membres ne voient que les noms des salons publics ; les gestionnaires voient tout.
+        if (true !== ($guild['canManageConfiguration'] ?? false) && [] !== $channelLabels) {
+            $channelLabels = array_intersect_key(
+                $channelLabels,
+                array_flip($channelVisibility->publicChannelIds($guild['id'], $server->publicChannelRoleId())),
+            );
+        }
 
         return $this->render('backoffice/progression_records.html.twig', [
             'guild' => $guild,
             'stats' => $summary,
-            'channel_labels' => $this->resourceLabelsById($discordResources['channels']),
+            'channel_labels' => $channelLabels,
+            'can_see_all_channels' => true === ($guild['canManageConfiguration'] ?? false),
             'board' => $board->view($server, null === $profile ? null : (string) $profile['id']),
         ]);
     }
@@ -1271,7 +1283,7 @@ final class BackofficeController extends AbstractController
     }
 
     /**
-     * @return array{welcome_channel_id: ?string, bye_channel_id: ?string, staff_role_id: ?string, quick_leave_filter_enabled: bool, quick_leave_delay_minutes: int}
+     * @return array{welcome_channel_id: ?string, bye_channel_id: ?string, staff_role_id: ?string, public_channel_role_id: ?string, quick_leave_filter_enabled: bool, quick_leave_delay_minutes: int}
      */
     private function serverSettingsPayload(DiscordServer $server): array
     {
@@ -1279,6 +1291,7 @@ final class BackofficeController extends AbstractController
             'welcome_channel_id' => $server->welcomeChannelId(),
             'bye_channel_id' => $server->byeChannelId(),
             'staff_role_id' => $server->staffRoleId(),
+            'public_channel_role_id' => $server->publicChannelRoleId(),
             'quick_leave_filter_enabled' => $server->quickLeaveFilterEnabled(),
             'quick_leave_delay_minutes' => $server->quickLeaveDelayMinutes(),
         ];

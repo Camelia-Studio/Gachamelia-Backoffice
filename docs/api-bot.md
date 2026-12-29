@@ -602,6 +602,8 @@ Chaque gain d’XP met à jour le tableau des hauts-faits du serveur. L’API ga
 
 Les durées sont mesurées dans le journal de progression. Le passage 1★ → 2★ part de la création de la fiche. Un passage dont le départ n’est pas journalisé (rang posé à la main, passage antérieur au journal) n’est pas classé. À égalité, le haut-fait le plus ancien passe devant.
 
+La réponse porte aussi `public_channel_role_id` : le rôle membre choisi dans les réglages du serveur, ou `null`. Le bot ne nomme un salon de `stats.channels` que si `@everyone` ou ce rôle peut le voir.
+
 ```json
 {
   "records": {

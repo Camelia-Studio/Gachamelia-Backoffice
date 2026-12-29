@@ -65,7 +65,11 @@ final class ApiDiscordServerController extends AbstractController
             ], $categoryRecords, array_keys($categoryRecords));
         }
 
-        return $this->json(['records' => $records, 'stats' => $stats->summary($server)]);
+        return $this->json([
+            'records' => $records,
+            'stats' => $stats->summary($server),
+            'public_channel_role_id' => $server->publicChannelRoleId(),
+        ]);
     }
 
     #[Route('/api/discord-servers', name: 'api_discord_servers_upsert', methods: ['POST'])]

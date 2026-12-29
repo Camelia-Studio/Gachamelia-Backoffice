@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Tests\Controller;
 
 use App\Discord\DiscordApiClientInterface;
+use App\Discord\DiscordGuildResourcesClientInterface;
 use App\Discord\DiscordGuildResourcesProviderInterface;
 use App\Tests\Support\DatabaseResetter;
 use App\Tests\Support\BackofficeCsrfRequest;
@@ -613,6 +614,7 @@ final class DiscordBackofficeControllerTest extends WebTestCase
             'welcome_channel_id' => '444444444444444444',
             'bye_channel_id' => '555555555555555555',
             'staff_role_id' => '666666666666666666',
+            'public_channel_role_id' => '777777777777777777',
             'quick_leave_filter_enabled' => '1',
             'quick_leave_delay_minutes' => '7',
         ]);
@@ -627,6 +629,10 @@ final class DiscordBackofficeControllerTest extends WebTestCase
         ], $this->connection()->fetchAssociative(
             'SELECT welcome_channel_id, bye_channel_id, staff_role_id, quick_leave_filter_enabled, quick_leave_delay_minutes FROM discord_servers WHERE discord_id = ?',
             ['admin'],
+        ));
+
+        self::assertSame('777777777777777777', $this->connection()->fetchOne(
+            "SELECT public_channel_role_id FROM discord_servers WHERE discord_id = 'admin'",
         ));
 
         $client->request('GET', '/app/serveurs/admin/configuration/settings');
@@ -1309,6 +1315,42 @@ final class DiscordBackofficeControllerTest extends WebTestCase
 
         $client->request('GET', '/app/serveurs/unknown/hauts-faits');
         self::assertResponseStatusCodeSame(404);
+    }
+
+    public function testProgressionRecordsHidePrivateChannelNamesFromMembers(): void
+    {
+        $client = self::createClient();
+        $client->disableReboot();
+        $this->resetDatabase();
+        $this->seedPersistentBackofficeAccess($client);
+        foreach (['admin', 'member'] as $guildId) {
+            $serverId = $this->connection()->fetchOne('SELECT id FROM discord_servers WHERE discord_id = ?', [$guildId]);
+            foreach (['11' => 20, '22' => 10] as $channelId => $xp) {
+                $this->connection()->insert('channel_xp', ['server_id' => $serverId, 'channel_id' => (string) $channelId, 'xp' => $xp]);
+            }
+        }
+        $channels = [['id' => '11', 'name' => 'general', 'label' => '#general', 'type' => 0], ['id' => '22', 'name' => 'secret', 'label' => '#secret', 'type' => 0]];
+        self::getContainer()->set(DiscordGuildResourcesProviderInterface::class, new FakeDiscordGuildResourcesProvider($channels, []));
+        self::getContainer()->set(DiscordGuildResourcesClientInterface::class, new class () implements DiscordGuildResourcesClientInterface {
+            public function fetchGuildChannels(string $guildId): array
+            {
+                return [['id' => '11'], ['id' => '22', 'permission_overwrites' => [['id' => $guildId, 'deny' => '1024', 'allow' => '0']]]];
+            }
+
+            public function fetchGuildRoles(string $guildId): array
+            {
+                return [['id' => $guildId, 'permissions' => '1024']];
+            }
+        });
+
+        $client->request('GET', '/app/serveurs/member/hauts-faits');
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('[data-testid="record-channels"]', '#general');
+        self::assertSelectorExists('[data-testid="record-channels"] .bo-record-redacted');
+        self::assertStringNotContainsString('secret', (string) $client->getResponse()->getContent());
+
+        $client->request('GET', '/app/serveurs/admin/hauts-faits');
+        self::assertSelectorTextContains('[data-testid="record-channels"]', '#secret');
     }
 
     public function testUnknownServerReturnsNotFound(): void
