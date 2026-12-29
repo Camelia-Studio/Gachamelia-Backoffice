@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Progression;
 
-use App\Entity\DailyXp;
 use App\Entity\DiscordServer;
 use App\Entity\GachaUser;
 use App\Entity\ProgressionEvent;
@@ -15,14 +14,11 @@ use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 
 /**
- * Tient à jour le tableau des hauts-faits (#39) : top 5 par catégorie et par serveur,
+ * Tient à jour le tableau des hauts-faits (#39) : un classement par catégorie et par serveur,
  * une ligne au plus par joueur, recalculée depuis les totaux et le journal de progression.
  */
 final readonly class ProgressionRecordKeeper
 {
-    /** Jours écoulés depuis le premier gain avant qu'une moyenne journalière compte. */
-    public const int DAILY_AVERAGE_MIN_DAYS = 7;
-
     /** Fuseau du journal de progression, comme ProgressionService. */
     public const string TIMEZONE = 'Europe/Paris';
 
@@ -48,10 +44,6 @@ final readonly class ProgressionRecordKeeper
     {
         $now = new \DateTimeImmutable('now', new \DateTimeZone(self::TIMEZONE));
         $candidates = $this->totalCandidate($user, $now);
-        $average = $this->currentDailyAverage($user, $now);
-        if (null !== $average) {
-            $candidates[ProgressionRecordCategory::DailyAverageXp->value] = $average;
-        }
         if ($passages) {
             $candidates += self::passages($this->events($user), $user->createdAt());
         }
@@ -67,10 +59,6 @@ final readonly class ProgressionRecordKeeper
     public function rebuild(DiscordServer $server): void
     {
         $now = new \DateTimeImmutable('now', new \DateTimeZone(self::TIMEZONE));
-        $days = [];
-        foreach ($this->entityManager->getRepository(DailyXp::class)->findBy(['server' => $server], ['day' => 'ASC']) as $daily) {
-            $days[spl_object_id($daily->user())][] = ['day' => $daily->day(), 'xp' => $daily->messageXp() + $daily->voiceXp()];
-        }
         $events = [];
         foreach ($this->entityManager->getRepository(ProgressionEvent::class)->findBy(
             ['server' => $server, 'type' => self::PASSAGE_EVENT_TYPES],
@@ -82,10 +70,6 @@ final readonly class ProgressionRecordKeeper
         $entries = [];
         foreach ($this->entityManager->getRepository(GachaUser::class)->findBy(['server' => $server], ['id' => 'ASC']) as $user) {
             $candidates = $this->totalCandidate($user, $now);
-            $average = self::bestDailyAverage($days[spl_object_id($user)] ?? []);
-            if (null !== $average) {
-                $candidates[ProgressionRecordCategory::DailyAverageXp->value] = $average;
-            }
             $candidates += self::passages($events[spl_object_id($user)] ?? [], $user->createdAt());
             $entries[] = [$user, null, $candidates];
         }
@@ -98,7 +82,7 @@ final readonly class ProgressionRecordKeeper
      */
     private function apply(DiscordServer $server, array $entries): void
     {
-        // Une seule mise à jour à la fois par serveur : le top 5 est partagé entre ses joueurs.
+        // Une seule mise à jour à la fois par serveur : les classements sont partagés entre ses joueurs.
         $this->entityManager->lock($server, LockMode::PESSIMISTIC_WRITE);
         $byCategory = [];
         $knownNames = [];
@@ -157,7 +141,7 @@ final readonly class ProgressionRecordKeeper
         $candidate = new ProgressionRecord($user, $category, $value, $achievedAt, $playerName);
         $ranked = [...$records, $candidate];
         usort($ranked, ProgressionRecord::compare(...));
-        $removed = \array_slice($ranked, ProgressionRecordCategory::TOP_SIZE);
+        $removed = \array_slice($ranked, $category->topSize());
         if (\in_array($candidate, $removed, true)) {
             return ['added' => null, 'removed' => []];
         }
@@ -166,7 +150,8 @@ final readonly class ProgressionRecordKeeper
     }
 
     /**
-     * Meilleure durée de chaque passage de palier, en secondes, avec la date d'arrivée.
+     * Meilleure durée de chaque passage de palier, en secondes, avec la date d'arrivée, et date du premier
+     * passage (horodatage Unix) pour le classement des premiers.
      * Le 1★ part de la création de la fiche ; un passage dont le départ n'est pas journalisé est ignoré.
      *
      * @param list<ProgressionEvent> $events journal du joueur, dans l'ordre d'enregistrement
@@ -198,6 +183,10 @@ final readonly class ProgressionRecordKeeper
             if (null === $reached) {
                 continue;
             }
+            if ($category instanceof ProgressionRecordCategory) {
+                // Le journal est dans l'ordre : le premier passage rencontré est le plus ancien.
+                $best[$category->first()->value] ??= [$occurredAt->getTimestamp(), $occurredAt];
+            }
             if ($category instanceof ProgressionRecordCategory && isset($reachedAt[$start])) {
                 $seconds = max(0, $occurredAt->getTimestamp() - $reachedAt[$start]->getTimestamp());
                 if (!isset($best[$category->value]) || $seconds < $best[$category->value][0]) {
@@ -217,58 +206,6 @@ final readonly class ProgressionRecordKeeper
     public static function localTime(\DateTimeImmutable $wallClock): \DateTimeImmutable
     {
         return new \DateTimeImmutable($wallClock->format('Y-m-d H:i:s'), new \DateTimeZone(self::TIMEZONE));
-    }
-
-    /**
-     * Moyenne journalière entière : XP cumulée ÷ jours écoulés depuis le premier jour de gain inclus.
-     * Null tant que moins de DAILY_AVERAGE_MIN_DAYS jours se sont écoulés.
-     */
-    public static function dailyAverage(int $xp, \DateTimeImmutable $firstDay, \DateTimeImmutable $day): ?int
-    {
-        $days = (int) $firstDay->setTime(0, 0)->diff($day->setTime(0, 0))->days + 1;
-
-        return $xp > 0 && $days >= self::DAILY_AVERAGE_MIN_DAYS ? intdiv($xp, $days) : null;
-    }
-
-    /**
-     * Meilleur pic de moyenne journalière sur tout le journal : la moyenne n'augmente qu'un jour de gain.
-     *
-     * @param list<array{day: \DateTimeImmutable, xp: int}> $days journal du joueur, par jour croissant
-     *
-     * @return array{int, \DateTimeImmutable}|null
-     */
-    public static function bestDailyAverage(array $days): ?array
-    {
-        $best = null;
-        $cumulated = 0;
-        foreach ($days as $row) {
-            $cumulated += $row['xp'];
-            $average = self::dailyAverage($cumulated, $days[0]['day'], $row['day']);
-            if (null !== $average && (null === $best || $average > $best[0])) {
-                $best = [$average, $row['day']];
-            }
-        }
-
-        return $best;
-    }
-
-    /** @return array{int, \DateTimeImmutable}|null */
-    private function currentDailyAverage(GachaUser $user, \DateTimeImmutable $now): ?array
-    {
-        $row = $this->entityManager->createQueryBuilder()
-            ->select('SUM(daily.messageXp + daily.voiceXp) AS xp', 'MIN(daily.day) AS first_day')
-            ->from(DailyXp::class, 'daily')
-            ->where('daily.user = :user')
-            ->setParameter('user', $user)
-            ->getQuery()
-            ->getSingleResult();
-        if (!\is_array($row) || null === $row['first_day']) {
-            return null;
-        }
-        $firstDay = new \DateTimeImmutable((string) $row['first_day'], $now->getTimezone());
-        $average = self::dailyAverage((int) $row['xp'], $firstDay, $now);
-
-        return null === $average ? null : [$average, $now];
     }
 
     /** @return list<ProgressionEvent> */

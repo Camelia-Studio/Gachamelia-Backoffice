@@ -9,7 +9,7 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 /**
- * Haut-fait de progression : meilleure valeur d'un joueur dans une catégorie, parmi le top 5 du serveur.
+ * Haut-fait de progression : meilleure valeur d'un joueur dans une catégorie, parmi le classement du serveur.
  * Le pseudo et l'ID Discord sont conservés pour que le haut-fait survive au départ du joueur.
  */
 #[ORM\Entity]
@@ -119,13 +119,13 @@ class ProgressionRecord
     /** Vrai si `$value` est strictement meilleure que `$reference` dans la catégorie. */
     public function isBetter(int $value, int $reference): bool
     {
-        return $this->category->fastest() ? $value < $reference : $value > $reference;
+        return $this->category->lowerWins() ? $value < $reference : $value > $reference;
     }
 
     /** Ordre du classement : meilleure valeur d'abord, puis la plus ancienne. */
     public static function compare(self $left, self $right): int
     {
-        $byValue = $left->category->fastest() ? $left->value <=> $right->value : $right->value <=> $left->value;
+        $byValue = $left->category->lowerWins() ? $left->value <=> $right->value : $right->value <=> $left->value;
 
         return 0 !== $byValue ? $byValue : $left->achievedAt <=> $right->achievedAt;
     }

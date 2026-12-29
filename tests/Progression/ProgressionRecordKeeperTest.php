@@ -71,6 +71,7 @@ final class ProgressionRecordKeeperTest extends TestCase
         $createdAt = new \DateTimeImmutable('2026-11-30 23:00:00', new \DateTimeZone('UTC'));
         $event = static fn (ProgressionEventType $type, int $previous, int $new, string $at): ProgressionEvent => new ProgressionEvent($user, $type, 1, $rank, $previous, $new, new \DateTimeImmutable($at, new \DateTimeZone('UTC')));
 
+        $durations = static fn (array $passages): array => array_filter($passages, static fn (string $category): bool => !str_starts_with($category, 'first_'), ARRAY_FILTER_USE_KEY);
         $passages = ProgressionRecordKeeper::passages([
             $event(ProgressionEventType::Rank, 1, 2, '2026-12-01 01:00:00'),
             $event(ProgressionEventType::Rank, 2, 3, '2026-12-01 03:00:00'),
@@ -90,33 +91,19 @@ final class ProgressionRecordKeeperTest extends TestCase
             'rank_4_to_5' => 3600,
             'rank_5_to_constellation_1' => 0,
             'constellation_1_to_2' => 5400,
-        ], array_map(static fn (array $passage): int => $passage[0], $passages));
+        ], array_map(static fn (array $passage): int => $passage[0], $durations($passages)));
+        // Le premier passage est le plus ancien, même si un suivant a été plus rapide.
+        self::assertSame($passages['first_rank_3_to_4'][1]->getTimestamp(), $passages['first_rank_3_to_4'][0]);
+        self::assertLessThan($passages['rank_3_to_4'][1], $passages['first_rank_3_to_4'][1]);
         self::assertSame('2026-12-03T00:10:00+01:00', $passages['rank_3_to_4'][1]->format(\DateTimeInterface::ATOM));
 
         // Le raccourci du staff ne compte pas comme passage, mais fixe le départ du palier suivant.
-        self::assertSame(['rank_3_to_4' => 3600], array_map(static fn (array $passage): int => $passage[0], ProgressionRecordKeeper::passages([
+        self::assertSame(['rank_3_to_4' => 3600], array_map(static fn (array $passage): int => $passage[0], $durations(ProgressionRecordKeeper::passages([
             $event(ProgressionEventType::StaffShortcut, 1, 3, '2026-12-01 01:00:00'),
             $event(ProgressionEventType::Rank, 3, 4, '2026-12-01 02:00:00'),
-        ], $createdAt)));
+        ], $createdAt))));
 
-        // Sans départ journalisé (rang posé à la main), le passage est ignoré.
-        self::assertSame([], ProgressionRecordKeeper::passages([$event(ProgressionEventType::Rank, 3, 4, '2026-12-02 03:00:00')], $createdAt));
-    }
-
-    public function testDailyAverageNeedsSevenDaysAndKeepsThePeak(): void
-    {
-        $day = static fn (string $date): \DateTimeImmutable => new \DateTimeImmutable($date);
-        self::assertNull(ProgressionRecordKeeper::dailyAverage(600, $day('2026-12-01'), $day('2026-12-06 23:00:00')));
-        self::assertSame(100, ProgressionRecordKeeper::dailyAverage(700, $day('2026-12-01'), $day('2026-12-07 08:00:00')));
-        self::assertNull(ProgressionRecordKeeper::dailyAverage(0, $day('2026-12-01'), $day('2026-12-20')));
-
-        self::assertNull(ProgressionRecordKeeper::bestDailyAverage([]));
-        $best = ProgressionRecordKeeper::bestDailyAverage([
-            ['day' => $day('2026-12-01'), 'xp' => 1000],
-            ['day' => $day('2026-12-07'), 'xp' => 400],
-            ['day' => $day('2026-12-08'), 'xp' => 200],
-            ['day' => $day('2026-12-20'), 'xp' => 300],
-        ]);
-        self::assertSame([200, '2026-12-07'], [$best[0] ?? null, ($best[1] ?? null)?->format('Y-m-d')]);
+        // Sans départ journalisé (rang posé à la main), aucune durée, mais le passage compte pour le premier.
+        self::assertSame(['first_rank_3_to_4'], array_keys(ProgressionRecordKeeper::passages([$event(ProgressionEventType::Rank, 3, 4, '2026-12-02 03:00:00')], $createdAt)));
     }
 }

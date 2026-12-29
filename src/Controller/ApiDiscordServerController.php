@@ -16,6 +16,7 @@ use App\Entity\Stat;
 use App\Entity\WelcomeMessage;
 use App\Progression\ProgressionRecordBoard;
 use App\Progression\ProgressionRecordKeeper;
+use App\Progression\ProgressionStats;
 use Doctrine\ORM\EntityManagerInterface;
 use Psr\Log\LoggerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -46,7 +47,7 @@ final class ApiDiscordServerController extends AbstractController
     }
 
     #[Route('/api/discord-servers/{discordId}/progression-records', name: 'api_discord_servers_progression_records', methods: ['GET'])]
-    public function progressionRecords(string $discordId, EntityManagerInterface $entityManager, ProgressionRecordBoard $board): JsonResponse
+    public function progressionRecords(string $discordId, EntityManagerInterface $entityManager, ProgressionRecordBoard $board, ProgressionStats $stats): JsonResponse
     {
         $server = $entityManager->getRepository(DiscordServer::class)->findOneBy(['discordId' => $discordId]);
         if (!$server instanceof DiscordServer) {
@@ -64,7 +65,7 @@ final class ApiDiscordServerController extends AbstractController
             ], $categoryRecords, array_keys($categoryRecords));
         }
 
-        return $this->json(['records' => $records]);
+        return $this->json(['records' => $records, 'stats' => $stats->summary($server)]);
     }
 
     #[Route('/api/discord-servers', name: 'api_discord_servers_upsert', methods: ['POST'])]

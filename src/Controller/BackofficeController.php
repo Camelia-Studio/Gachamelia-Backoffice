@@ -21,6 +21,7 @@ use App\Entity\Stat;
 use App\Entity\WelcomeMessage;
 use App\Progression\ProgressionRecordBoard;
 use App\Progression\ProgressionSettings;
+use App\Progression\ProgressionStats;
 use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
@@ -261,6 +262,8 @@ final class BackofficeController extends AbstractController
             'constellation_threshold' => $this->positiveProgressionInt($request->request->get('constellation_threshold')),
             'message_xp' => $this->positiveProgressionInt($request->request->get('message_xp')),
             'voice_xp' => $this->positiveProgressionInt($request->request->get('voice_xp')),
+            'voice_solo_xp' => $this->positiveProgressionInt($request->request->get('voice_solo_xp')),
+            'voice_stream_bonus_xp' => $this->nonNegativeProgressionInt($request->request->get('voice_stream_bonus_xp')),
         ];
         try {
             $this->updateServerProgression($entityManager, $server, static fn (array $current): array => array_replace($current, $settings));
@@ -380,6 +383,11 @@ final class BackofficeController extends AbstractController
     private function positiveProgressionInt(mixed $raw): ?int
     {
         return \is_string($raw) && ctype_digit($raw) && (int) $raw > 0 ? (int) $raw : null;
+    }
+
+    private function nonNegativeProgressionInt(mixed $raw): ?int
+    {
+        return \is_string($raw) && ctype_digit($raw) ? (int) $raw : null;
     }
 
     #[Route('/app/serveurs/{guildId}/catalogue/ranks', name: 'app_server_catalog_rank_create', methods: ['POST'])]
@@ -1020,6 +1028,8 @@ final class BackofficeController extends AbstractController
         BackofficeSession $backofficeSession,
         BackofficeAccess $backofficeAccess,
         ProgressionRecordBoard $board,
+        ProgressionStats $stats,
+        DiscordGuildResourcesProviderInterface $discordGuildResourcesProvider,
         EntityManagerInterface $entityManager,
     ): Response {
         if (!$backofficeSession->isAuthenticated()) {
@@ -1030,8 +1040,16 @@ final class BackofficeController extends AbstractController
         $server = $this->findServerEntityOr404($entityManager, $guild['id']);
         $profile = $backofficeAccess->profile($backofficeSession->discordUserId());
 
+        $summary = $stats->summary($server);
+        // Les noms des salons viennent de Discord : inutile de l'interroger sans salon à nommer.
+        $discordResources = $server->active() && [] !== $summary['channels']
+            ? $discordGuildResourcesProvider->resourcesForGuild($guild['id'])
+            : $this->emptyDiscordResourcesPayload();
+
         return $this->render('backoffice/progression_records.html.twig', [
             'guild' => $guild,
+            'stats' => $summary,
+            'channel_labels' => $this->resourceLabelsById($discordResources['channels']),
             'board' => $board->view($server, null === $profile ? null : (string) $profile['id']),
         ]);
     }
