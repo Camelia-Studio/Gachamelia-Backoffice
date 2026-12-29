@@ -575,7 +575,7 @@ Le bot vérifie l’éligibilité Discord. Il envoie la longueur en points de co
 Pour une période vocale, envoyer `source: "voice"` avec le salon, le statut de boost et les identifiants de rôle. Deux booléens optionnels, `false` par défaut et refusés à `true` pour un message :
 
 - `solo` : le membre est la seule personne humaine du salon. Le gain de base devient `voice_solo_xp` (3 par défaut) à la place de `voice_xp` ;
-- `streaming` : le membre a partagé son écran pendant toute la période. `voice_stream_bonus_xp` (5 par défaut) est ajouté au gain, après les coefficients de boost et de rôle.
+- `streaming` : le membre a partagé son écran pendant toute la période. `voice_stream_bonus_xp` (5 par défaut) est ajouté à la base avant les coefficients de boost et de rôle, qui s’y appliquent aussi.
 
  Le serveur comptabilise cinq minutes par gain dans le jour en cours, selon le fuseau Europe/Paris. Après 180 minutes, la route répond avec `progression.gain: 0` et les totaux du joueur. Les gains vocaux antérieurs à la migration restent dans le journal XP. Les minutes sont enregistrées à partir de la migration.
 
