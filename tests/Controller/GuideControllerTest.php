@@ -39,6 +39,8 @@ final class GuideControllerTest extends WebTestCase
             self::assertSelectorExists('#'.$section);
         }
         self::assertSelectorTextContains('#ajouter', 'Gérer le serveur');
+        self::assertSelectorTextContains('#ajouter', 'Joindre des fichiers');
+        self::assertSelectorExists('#ajouter a[href="https://discord.com/oauth2/authorize?client_id=1307781311124996137"]');
         self::assertSelectorTextContains('#connexion', 'Gérer le serveur');
         self::assertSelectorTextContains('#messages', '%username%');
         self::assertSelectorTextContains('#progression .gd-table', 'XP par message normal');
